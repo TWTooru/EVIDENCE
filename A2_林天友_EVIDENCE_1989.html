@@ -1,0 +1,3409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVIDENCE 1989: BLACK RAIN — 16-Bit Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07080d;
+      color: #e8e6df;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      user-select: none;
+      -webkit-user-select: none;
+      padding: 12px;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffb000;
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px rgba(255, 176, 0, 0.45);
+    }
+    .badge {
+      background: #e62e2e;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 1px;
+    }
+    .stage-wrap {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+    }
+    canvas {
+      width: min(800px, 95vw, calc(76vh * (4 / 3)));
+      aspect-ratio: 4 / 3;
+      image-rendering: pixelated;
+      border: 4px solid #221f28;
+      box-shadow: 0 0 32px rgba(255, 34, 51, 0.16), 0 0 12px rgba(0, 0, 0, 0.92);
+      background: #07080d;
+      display: block;
+      cursor: crosshair;
+    }
+    .volume-overlay {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 71.5%;
+      transform: translateX(-50%);
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      background: rgba(16, 14, 19, 0.94);
+      border: 1px solid #694800;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.85);
+      color: #ffb000;
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 1;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .volume-overlay.visible {
+      display: flex;
+    }
+    .volume-overlay input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 140px;
+      height: 6px;
+      background: #221f28;
+      border: 1px solid #3c3447;
+      outline: none;
+      cursor: pointer;
+    }
+    .volume-overlay input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 16px;
+      background: #ffb000;
+      border: 1px solid #07080d;
+      cursor: pointer;
+    }
+    .volume-overlay input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 16px;
+      background: #ffb000;
+      border: 1px solid #07080d;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .volume-val {
+      min-width: 38px;
+      text-align: right;
+      color: #e8e6df;
+    }
+    .quick-deck {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .deck-btn {
+      background: #16141a;
+      color: #ffb000;
+      border: 1px solid #3c3447;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+    .deck-btn:hover, .deck-btn.active {
+      background: #ffb000;
+      color: #07080d;
+    }
+    .help {
+      font-size: 12px;
+      color: #8fa8d6;
+      text-align: center;
+      line-height: 1.65;
+      max-width: 780px;
+    }
+    .help span { color: #ffb000; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <span class="badge">16-BIT</span>
+    <span>EVIDENCE 1989: BLACK RAIN</span>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="screen" width="1280" height="960"></canvas>
+    <div class="volume-overlay visible" id="volumeOverlay">
+      <label for="volumeSlider">音量 VOL</label>
+      <input type="range" id="volumeSlider" min="0" max="100" value="48" aria-label="主音量">
+      <span class="volume-val" id="volumeValue">48%</span>
+    </div>
+  </div>
+
+  <div class="quick-deck">
+    <button class="deck-btn" id="btnLeft">[◀ A] 左轉頭</button>
+    <button class="deck-btn" id="btnRight">[D ▶] 右轉頭</button>
+    <button class="deck-btn" id="btnAim">[SHIFT] 舉相機・夜視模式</button>
+    <button class="deck-btn" id="btnShoot">[SPACE] 快門閃光／試閃</button>
+    <button class="deck-btn" id="btnPause">[P / ESC] 暫停</button>
+  </div>
+
+  <div class="help">
+    [<span>A / D 或 ← / →</span>] <b>轉頭掃視</b>：只有視野<b>正中央</b>能凍結黑影，<b>轉頭甩過時餘光會閃出殘影</b>（無耳機可留意窗緣聲波紋）；<b>左窗台看電量與心律、中窗看時鐘、右窗看底片</b>｜[<span>P / ESC</span>] 暫停<br>
+    [<span>SHIFT / J / 右鍵</span>] 舉起相機＝<b>唯一紅外線夜視</b>：黑暗中<b>只有相機看得見真實距離、姿態與真假</b>，但鏡頭擋住雙眼時牠會逼近，且持續耗電<br>
+    [<span>SPACE / K / 左鍵</span>] 閃光快門／無片試閃（看清五官與雙手再拍；沒底片仍可試閃逼退）｜<b>精神崩潰</b>：直盯過久心率飆升會進入恐慌失常狀態，<b>拍到清晰證據或閃光擊退即可平復</b>；<b>拍齊證據後將進入警戒，撐到 05:00 AM！</b>
+  </div>
+
+  <script>
+/* EVIDENCE 1989: BLACK RAIN — Pure 16-bit "123 Wooden Man" Core Engine (Lookout Cabin Spatial Frame, Peripheral Vision & Optical Focus). */
+(function (root) {
+  'use strict';
+
+  const SCREEN_W = 320;
+  const SCREEN_H = 240;
+  const WORLD_W = 640;
+  const MAX_PAN_X = WORLD_W - SCREEN_W; // 320 (legacy)
+  // Head can swing far enough that each window (WEST / NORTH / EAST) can be centred in the fovea.
+  const PAN_MIN = -72;
+  const PAN_MAX = 392;
+
+  // World X centers for the 3 lookout cabin windows (classic proportions)
+  const DIR_WORLD_X = {
+    LEFT: 95,
+    FRONT: 320,
+    RIGHT: 545,
+  };
+
+  // Structural window pillars (mullions) dividing LEFT / FRONT / RIGHT panes
+  const PILLAR_WORLD_X = {
+    LEFT: 160,
+    RIGHT: 468,
+  };
+
+  const DIRECT_GAZE_MIN_X = 96; // Fovea: only the central 128px freezes it — everything else is peripheral vision
+  const DIRECT_GAZE_MAX_X = SCREEN_W - 96; // 224
+
+  const DEFAULTS = {
+    panSpeed: 320,          // Head-turn top speed (px/s), inertial
+    panResponse: 11,        // Head-turn smoothing (1/s): bigger = snappier, smaller = heavier neck
+    aimPanMult: 0.42,       // Head-turn multiplier while the camera is raised (heavy rig, eyes glued to the screen)
+    tremorAimPanMult: 0.75, // TREMOR trait: shaky hands, adrenaline-fast turns
+    nightDuration: 75,      // Seconds per night (00:00 -> 05:00 AM)
+    film: 4,                // Film exposures per night
+    chargeTime: 2.5,        // Flash capacitor recharge time (s)
+    emptyBatteryChargeMult: 2.5, // Capacitor recharge multiplier when battery is empty
+    blindTime: 1.0,         // Glass reflection whiteout blindness (s)
+    approachSpeed: 0.055,   // Base creature approach rate when unwatched (dist/s)
+    retreatDist: 0.92,      // Creature distance after flash hit
+    evidenceDist: 0.34,     // Max distance for EVIDENCE grade (and 100% sharp optical focus)
+    suspiciousDist: 0.65,   // Max distance for SUSPICIOUS grade
+    vfW: 150,               // Night-vision screen width (px)
+    vfH: 108,              // Night-vision screen height (px)
+    nvRadius: 48,           // Night-vision IR range radius (px) inside the viewfinder
+    nvSwayAmp: 6,           // Handheld camera sway amplitude (px)
+    batteryDrainRate: 0.022,// Continuous battery drain per second while aiming
+    flashBatteryCost: 0.14, // Battery cost per flash/test-flash fire
+    sanityStareDrain: 0.075,// Base composure drain/s from a sustained naked-eye stare
+    stareGrace: 1.0,        // Seconds of staring that are almost free (peeking is cheap)
+    stareRamp: 3.0,         // Seconds for the stare cost to ramp up to full
+    sanityLensRecover: 0.03,// Composure regained/s while looking through the lens (the screen puts distance between you and it)
+    sanityEvidenceRelief: 0.18, // Composure regained per EVIDENCE photo (proof = grip on reality)
+    stareCreepDelay: 4.0,   // Seconds of unbroken staring before it starts creeping under your gaze
+    stareCreepRamp: 5.0,    // Seconds for that creep to reach full strength
+    stareCreepMult: 0.6,    // Full-strength creep speed as a fraction of its normal approach
+    sanityDarkDrain: 0.035, // Sanity drain/s when battery is 0 in total darkness
+    sanitySlamCost: 0.22,   // Instant sanity loss when LUNGE creature slams window
+    sanityRecoverRate: 0.03,// Slow sanity recovery/s when safe
+    sanityFlashRelief: 0.10,// Sanity relief when flash blasts a creature back
+    resolveDuration: 20.0,  // Safety-cap duration (s) of AFFLICTED panic state
+    resolveFreezeDuration: 0.6, // Dramatic pause (s) when Panic Breakdown triggers
+    audioCueDuration: 0.45, // Duration (s) of off-screen directional sound ripple cue
+    postEvidenceApproachMult: 1.18, // Creature approach multiplier once evidence quota is met
+    postEvidenceShiftMult: 0.78, // Window-shift timer multiplier once evidence quota is met
+    waitMult: 0.55,         // Deceptive slow stalk multiplier in WAIT pose
+    coilMult: 1.65,         // Explosive lunge multiplier in COIL pose
+    lungeMult: 1.50,        // Point-blank lunge multiplier in LUNGE pose
+    lungeDist: 0.36,        // Distance threshold where creature enters LUNGE pose
+    slamDist: 0.20,         // Point-blank glass impact threshold (< evidenceDist so player has time to shoot!)
+    debug: 0,
+  };
+
+  function makeConfig(overrides) {
+    const cfg = Object.assign({}, DEFAULTS);
+    if (!overrides) return cfg;
+    for (const key of Object.keys(DEFAULTS)) {
+      const raw = overrides[key];
+      if (raw === undefined || raw === null || raw === '') continue;
+      const val = Number(raw);
+      if (Number.isFinite(val)) cfg[key] = val;
+    }
+    return cfg;
+  }
+
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      let t = (a += 0x6D2B79F5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  function driftLateral(c, speed, dt) {
+    const latDir = c.lateralDir || 1;
+    c.offsetX = (c.offsetX || 0) + latDir * speed * dt;
+    if (c.offsetX > 42) {
+      c.offsetX = 42;
+      c.lateralDir = -1;
+    } else if (c.offsetX < -42) {
+      c.offsetX = -42;
+      c.lateralDir = 1;
+    }
+  }
+
+  function nightSettings(night, cfg) {
+    const n = clamp(night || 1, 1, 3);
+    if (n === 1) {
+      return {
+        number: 1,
+        title: '第 1 夜：初次目擊 (NIGHT 1)',
+        subtitle: '肉眼正視可凍結黑影，唯有舉起相機夜視才看得見距離與真假',
+        dirs: ['LEFT', 'FRONT', 'RIGHT'],
+        creatureCount: 1,
+        requiredEvidence: 2,
+        approachMult: 1.0,
+        rainMult: 1.0,
+        shiftMin: 4.5,
+        shiftSpan: 3.5,
+        duration: cfg.nightDuration,
+      };
+    }
+    if (n === 2) {
+      return {
+        number: 2,
+        title: '第 2 夜：裂痕蔓延 (NIGHT 2)',
+        subtitle: '玻璃裂痕將持續留存——主動轉頭用餘光殘影與聲紋找出牠',
+        dirs: ['LEFT', 'FRONT', 'RIGHT'],
+        creatureCount: 1,
+        requiredEvidence: 3,
+        approachMult: 1.25,
+        rainMult: 1.45,
+        shiftMin: 3.2,
+        shiftSpan: 2.4,
+        duration: cfg.nightDuration,
+      };
+    }
+    return {
+      number: 3,
+      title: '第 3 夜：雙重黑影 (NIGHT 3)',
+      subtitle: '兩道黑影同時潛伏——一個在視線內，另一個正在盲區逼近',
+      dirs: ['LEFT', 'FRONT', 'RIGHT'],
+      creatureCount: 2,
+      requiredEvidence: 3,
+      approachMult: 1.18,
+      rainMult: 1.85,
+      shiftMin: 3.8,
+      shiftSpan: 2.8,
+      duration: cfg.nightDuration,
+    };
+  }
+
+  function creatureWorldPos(c) {
+    const base = DIR_WORLD_X[c.dir] || 320;
+    return base + (c.offsetX || 0);
+  }
+
+  // Stereo position of a creature RELATIVE TO WHERE YOUR HEAD IS POINTING (-1 left ear .. +1 right ear).
+  // Turning toward a sound slides it to the middle of the stereo field: head movement is how you triangulate.
+  function headRelativePan(c, panX) {
+    return clamp((creatureWorldPos(c) - (panX + SCREEN_W / 2)) / 230, -0.95, 0.95);
+  }
+
+  function creatureScreenRect(c, panX) {
+    const near = clamp(1 - c.dist, 0, 1);
+    const worldX = creatureWorldPos(c);
+    const screenX = worldX - panX;
+
+    const minH = 22;
+    const maxH = 142;
+    const h = Math.round(minH + (maxH - minH) * near);
+    const w = Math.round(h * 0.42);
+    const horizonY = 102;
+    const feetNearY = 186;
+    const feetY = Math.round(horizonY + (feetNearY - horizonY) * near);
+    const x = Math.round(screenX - w / 2);
+    const y = feetY - h;
+    return {
+      x,
+      y,
+      w,
+      h,
+      eyeX: screenX,
+      eyeY: Math.round(y + h * 0.16),
+      pose: c.pose || 'WAIT',
+    };
+  }
+
+  // Checks if creature is within the direct central gaze cone of the currently watched window
+  function isCreatureInViewCone(c, state) {
+    if (!c || !state) return false;
+    const { cockpit, camera } = state;
+    if (camera.blindTimer > 0) return false;
+
+    const rect = creatureScreenRect(c, cockpit.panX);
+    return rect.eyeX >= DIRECT_GAZE_MIN_X && rect.eyeX <= DIRECT_GAZE_MAX_X;
+  }
+
+  // Checks if creature is visible in the adjacent window via peripheral vision (outside direct gaze cone, so it keeps moving!)
+  function isCreatureInPeripheral(c, state) {
+    if (!c || !state) return false;
+    const { cockpit, camera } = state;
+    if (camera.blindTimer > 0) return false;
+    if (isCreatureInViewCone(c, state)) return false;
+
+    const rect = creatureScreenRect(c, cockpit.panX);
+    return rect.x + rect.w >= -4 && rect.x <= SCREEN_W + 4;
+  }
+
+  // Sacred 123 Wooden Man Rule:
+  // Direct central naked-eye contact (!vfActive) locks the creature into 100% absolute statue stillness.
+  // Raising the camera viewfinder (vfActive) covers your naked eyes behind the camera body, breaking eye contact!
+  function isCreatureGazed(c, state) {
+    if (!isCreatureInViewCone(c, state)) return false;
+    if (state.cockpit.vfActive) return false;
+    return true;
+  }
+
+  function overlapArea(a, b) {
+    const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+
+  function getViewfinderRect(state) {
+    // The camera sits right in front of your eyes: the viewfinder is always screen-centred.
+    // Framing is done with your HEAD (turning), not with a floating cursor.
+    const w = state.cfg.vfW;
+    const h = state.cfg.vfH;
+    return { x: Math.round((SCREEN_W - w) / 2), y: 54, w, h };
+  }
+
+  function getNightVisionCircle(state) {
+    const vf = getViewfinderRect(state);
+    const swayX = (state.cockpit && state.cockpit.nvSwayX) || 0;
+    const swayY = (state.cockpit && state.cockpit.nvSwayY) || 0;
+    const cx = Math.round(vf.x + vf.w / 2 + swayX);
+    const cy = Math.round(vf.y + vf.h / 2 + swayY);
+    const r = (state.cfg && state.cfg.nvRadius) || 44;
+    const hasBattery = !state.camera || state.camera.battery === undefined || state.camera.battery > 0;
+    const active = Boolean(state.cockpit && state.cockpit.vfActive && hasBattery);
+    return {
+      cx,
+      cy,
+      r,
+      x: cx - r,
+      y: cy - r,
+      w: r * 2,
+      h: r * 2,
+      active,
+    };
+  }
+
+  function isCreatureInNightVision(c, state) {
+    if (!c || !state) return false;
+    if (state.camera && state.camera.battery !== undefined && state.camera.battery <= 0) return false;
+    const beam = getNightVisionCircle(state);
+    const rect = creatureScreenRect(c, state.cockpit.panX);
+    return overlapArea(beam, rect) > 0;
+  }
+
+  function gradePhoto(c, state) {
+    if (!c) {
+      return {
+        grade: 'BLURRY',
+        reason: 'NO_SUBJECT',
+        reasonText: 'NO SUBJECT IN FRAME',
+        score: 0,
+        fill: 0,
+        completeness: 0,
+        dir: 'NONE',
+        dist: 1,
+        pose: 'WAIT',
+      };
+    }
+    if (state.camera && state.camera.battery !== undefined && state.camera.battery <= 0) {
+      return {
+        grade: 'BLURRY',
+        reason: 'NO_LIGHT',
+        reasonText: 'BATTERY DEAD — NIGHT-VISION OFF',
+        score: 0,
+        fill: 0,
+        completeness: 0,
+        dir: c.dir,
+        dist: Number(c.dist.toFixed(2)),
+        pose: c.pose || (c.dist <= state.cfg.lungeDist ? 'LUNGE' : 'WAIT'),
+      };
+    }
+    const beam = getNightVisionCircle(state);
+    const rect = creatureScreenRect(c, state.cockpit.panX);
+    const area = rect.w * rect.h;
+    const completeness = area > 0 ? overlapArea(beam, rect) / area : 0;
+    const fill = clamp(1 - c.dist, 0, 1);
+
+    const rawScore = fill * 0.65 + completeness * 0.35;
+    const score = Math.round(clamp(rawScore * 100, 0, 100));
+
+    const effEvDist = state.cfg.evidenceDist;
+    let grade = 'BLURRY';
+    let reason = 'TOO_FAR';
+    let reasonText = 'OUT OF FOCUS — LET IT CREEP CLOSER';
+    if (c.dist <= effEvDist && completeness >= 0.55) {
+      grade = 'EVIDENCE';
+      reason = 'LOCKED';
+      reasonText = 'SHARP FOCUS LOCKED — EVIDENCE!';
+    } else if (c.dist <= effEvDist && completeness < 0.55) {
+      grade = completeness >= 0.3 ? 'SUSPICIOUS' : 'BLURRY';
+      reason = 'OFF_CENTER';
+      reasonText = 'OFF-CENTER — TURN HEAD TO FRAME IT';
+    } else if (c.dist <= state.cfg.suspiciousDist && completeness >= 0.3 && score >= 35) {
+      grade = 'SUSPICIOUS';
+      reason = 'TOO_FAR';
+      reasonText = 'STILL BLURRY — WAIT UNTIL SHARP';
+    } else if (completeness < 0.3) {
+      reason = 'OFF_CENTER';
+      reasonText = 'OFF-CENTER — CENTER THE FIGURE';
+    }
+
+    return {
+      grade,
+      reason,
+      reasonText,
+      score,
+      fill: Number(fill.toFixed(2)),
+      completeness: Number(completeness.toFixed(2)),
+      dir: c.dir,
+      dist: Number(c.dist.toFixed(2)),
+      pose: c.pose || (c.dist <= state.cfg.lungeDist ? 'LUNGE' : 'WAIT'),
+    };
+  }
+
+  function inspectViewfinderTarget(state) {
+    if (state.camera && state.camera.battery !== undefined && state.camera.battery <= 0) {
+      return {
+        hasTarget: false,
+        status: 'NO_LIGHT',
+        label: 'NIGHT-VISION OFF — BATTERY DEAD',
+        subLabel: 'ONLY FLASH REMAINS',
+        focusRatio: 0,
+        blurAmount: 0.92,
+        completeness: 0,
+        dist: 1,
+      };
+    }
+    let bestCreature = null;
+    let bestGrade = null;
+    for (const c of state.creatures) {
+      if (isCreatureInNightVision(c, state)) {
+        const g = gradePhoto(c, state);
+        if (!bestGrade || g.score >= bestGrade.score) {
+          bestCreature = c;
+          bestGrade = g;
+        }
+      }
+    }
+    if (!bestCreature) {
+      return {
+        hasTarget: false,
+        status: 'EMPTY',
+        label: 'NO TARGET IN VIEW',
+        subLabel: 'TURN HEAD [A/D] TO SCAN',
+        focusRatio: 0,
+        blurAmount: 0.88,
+        completeness: 0,
+        dist: 1,
+      };
+    }
+    const effEvDist = state.cfg.evidenceDist;
+    const focusRatio = clamp((1 - bestCreature.dist) / (1 - effEvDist), 0, 1);
+    const blurAmount = bestCreature.dist <= effEvDist
+      ? 0
+      : clamp((bestCreature.dist - effEvDist) / 0.44, 0.14, 1.0);
+    if (bestGrade.grade === 'EVIDENCE') {
+      return {
+        hasTarget: true,
+        status: 'LOCKED',
+        label: 'SHARP — SHOOT [SPACE]!',
+        subLabel: 'SHARP FOCUS (' + bestGrade.score + ' PTS)',
+        focusRatio: 1,
+        blurAmount: 0,
+        completeness: bestGrade.completeness,
+        dist: bestCreature.dist,
+        creature: bestCreature,
+      };
+    }
+    if (bestCreature.dist <= effEvDist && bestGrade.completeness < 0.55) {
+      return {
+        hasTarget: true,
+        status: 'OFF_CENTER',
+        label: 'OFF-CENTER — TURN HEAD [A/D]',
+        subLabel: 'SHARP BUT OFF-CENTER',
+        focusRatio: 0.88,
+        blurAmount: 0.08,
+        completeness: bestGrade.completeness,
+        dist: bestCreature.dist,
+        creature: bestCreature,
+      };
+    }
+    return {
+      hasTarget: true,
+      status: 'APPROACHING',
+      label: 'OUT OF FOCUS... HOLD SHIFT',
+      subLabel: 'CLARIFYING (' + Math.round(focusRatio * 100) + '% FOCUS)',
+      focusRatio,
+      blurAmount,
+      completeness: bestGrade.completeness,
+      dist: bestCreature.dist,
+      creature: bestCreature,
+    };
+  }
+
+  function spawnCreature(id, ns, rng, forceDir, speedScale) {
+    const dirs = ns.dirs;
+    const dir = forceDir || dirs[Math.floor(rng() * dirs.length)];
+    const offsetX = Math.round((rng() - 0.5) * 36);
+    return {
+      id,
+      dir,
+      dist: Number((0.78 + rng() * 0.16).toFixed(3)),
+      offsetX,
+      lateralDir: rng() < 0.5 ? -1 : 1,
+      shiftTimer: ns.shiftMin + rng() * ns.shiftSpan,
+      speedScale: speedScale || 1.0,
+      state: 'STALKING',
+      pose: 'WAIT',          // 'WAIT' | 'COIL' | 'LUNGE'
+      unwatchedTime: 0,      // Time spent unwatched since last direct eye contact
+      lookAwayCount: 0,      // Number of times player broke direct eye contact
+      slammedThisApproach: false,
+      glintTimer: 0.8 + rng() * 0.8,
+      glintVisible: 0,
+      soundCooldown: 1.1 + rng() * 0.9,
+    };
+  }
+
+  function createGame(config, seed) {
+    const cfg = config || makeConfig();
+    const rng = mulberry32(seed === undefined ? 19891103 : seed);
+    return {
+      cfg,
+      rng,
+      phase: 'TITLE', // TITLE | NIGHT_INTRO | PLAYING | NIGHT_SUMMARY | GAME_OVER | VICTORY
+      paused: false,
+      overlayLockTimer: 0,
+      endReason: null,
+      breachDir: null,
+      night: {
+        number: 1,
+        title: '',
+        subtitle: '',
+        timeElapsed: 0,
+        duration: cfg.nightDuration,
+        evidenceCount: 0,
+        requiredEvidence: 2,
+        postEvidenceAlert: false,
+        postEvidenceBannerTimer: 0,
+      },
+      cockpit: {
+        panX: 160,            // 160 centers on FRONT window (320 - 160)
+        panVelocity: 0,       // Current head-turn velocity (px/s)
+        peripheralFlash: 0,   // 0..1 intensity when turning past a moving peripheral threat
+        vfActive: false,      // True while camera viewfinder + hot-shoe lamp are held up
+        nvSwayX: 0,         // Handheld lamp horizontal sway (px)
+        nvSwayY: 0,         // Handheld lamp vertical sway (px)
+        sanity: 1.0,          // 1.0 -> 0.0 sanity meter (drives sensory hallucinations & panic breakdown)
+        resolveState: 'NORMAL', // 'NORMAL' | 'AFFLICTED'
+        resolveTrait: null,   // AFFLICTED: 'PARANOID' | 'TREMOR' | 'TUNNEL'
+        stareTime: 0,         // Seconds of unbroken naked-eye staring (drives the stare cost ramp)
+        resolveTimer: 0,      // Remaining safety-cap duration (s) of AFFLICTED panic state
+        resolveFreezeTimer: 0,// Dramatic 0.6s freeze-frame timer on Panic Breakdown
+        resolveBannerTimer: 0,// Remaining duration (s) of breakdown narrative strip
+        leftCueTimer: 0,      // Off-screen left directional sound ripple timer
+        rightCueTimer: 0,     // Off-screen right directional sound ripple timer
+        hallucinations: [],   // Active fake shadows in naked-eye darkness
+        hallucinationTimer: 3.5,
+        stareDread: 0,        // 0..1 continuous psychological/tinnitus dread
+        shakeTimer: 0,        // >0 violent cabin shake when creature slams onto window glass
+        windowCracks: { LEFT: 0, FRONT: 0, RIGHT: 0 }, // Persistent cross-night spiderweb fracture state per window
+        shootHintTimer: 0,    // >0 shows warning when pressing shutter without raising camera first
+        lightningTimer: 4.5,
+        lightningFlash: 0,
+        heartbeatTimer: 0.5,
+        rainAmbienceTimer: 0.25,
+      },
+      camera: {
+        filmLeft: cfg.film,
+        battery: 1.0,
+        chargeTimer: 0,
+        blindTimer: 0,
+        lastPhoto: null,
+        photoPopupTimer: 0,
+        allPhotos: [],
+      },
+      creatures: [],
+      events: [],
+    };
+  }
+
+  function startNight(state, nightNum) {
+    const ns = nightSettings(nightNum, state.cfg);
+    state.phase = 'PLAYING';
+    state.paused = false;
+    state.overlayLockTimer = 0;
+    state.endReason = null;
+    state.breachDir = null;
+    state.night = {
+      number: ns.number,
+      title: ns.title,
+      subtitle: ns.subtitle,
+      timeElapsed: 0,
+      duration: ns.duration,
+      evidenceCount: 0,
+      requiredEvidence: ns.requiredEvidence || 2,
+      postEvidenceAlert: false,
+      postEvidenceBannerTimer: 0,
+      escapedEarly: false,
+      timeBonus: 0,
+      settings: ns,
+    };
+
+    state.cockpit.panX = 160;
+    state.cockpit.panVelocity = 0;
+    state.cockpit.peripheralFlash = 0;
+    state.cockpit.vfActive = false;
+    state.cockpit.nvSwayX = 0;
+    state.cockpit.nvSwayY = 0;
+    state.cockpit.sanity = 1.0;
+    state.cockpit.resolveState = 'NORMAL';
+    state.cockpit.resolveTrait = null;
+    state.cockpit.stareTime = 0;
+    state.cockpit.resolveTimer = 0;
+    state.cockpit.resolveFreezeTimer = 0;
+    state.cockpit.resolveBannerTimer = 0;
+    state.cockpit.leftCueTimer = 0;
+    state.cockpit.rightCueTimer = 0;
+    state.cockpit.hallucinations = [];
+    state.cockpit.hallucinationTimer = 3.5;
+    state.cockpit.stareDread = 0;
+    state.cockpit.shakeTimer = 0;
+    // Cross-Night Spiderweb Persistence: Only reset windowCracks on Night 1; Night 2 & Night 3 inherit existing spiderweb fractures!
+    if (ns.number <= 1 || !state.cockpit.windowCracks) {
+      state.cockpit.windowCracks = { LEFT: 0, FRONT: 0, RIGHT: 0 };
+    }
+    state.cockpit.shootHintTimer = 0;
+    state.cockpit.lightningTimer = 3.5 + state.rng() * 4.5;
+    state.cockpit.lightningFlash = 0;
+    state.cockpit.heartbeatTimer = 0.45;
+    state.cockpit.rainAmbienceTimer = 0.25;
+
+    state.camera.filmLeft = state.cfg.film;
+    state.camera.battery = 1.0;
+    state.camera.chargeTimer = 0;
+    state.camera.blindTimer = 0;
+    state.camera.lastPhoto = null;
+    state.camera.photoPopupTimer = 0;
+
+    state.creatures = [];
+    const dirs = ns.dirs;
+    const d0 = dirs[Math.floor(state.rng() * dirs.length)];
+    state.creatures.push(spawnCreature(1, ns, state.rng, d0, 1.0));
+
+    if (ns.creatureCount >= 2) {
+      const otherDirs = dirs.filter((d) => d !== d0);
+      const d1 = otherDirs[Math.floor(state.rng() * otherDirs.length)] || 'LEFT';
+      const second = spawnCreature(2, ns, state.rng, d1, 0.62);
+      second.dist = 0.94;
+      state.creatures.push(second);
+    }
+
+    return state;
+  }
+
+  function pickUnoccupiedWindow(c, state, ns) {
+    const occupied = state.creatures.filter((o) => o !== c).map((o) => o.dir);
+    const diffDirs = ns.dirs.filter((d) => d !== c.dir);
+    const freeDirs = diffDirs.filter((d) => !occupied.includes(d));
+    const pool = freeDirs.length > 0 ? freeDirs : diffDirs;
+    return pool.length > 0 ? pool[Math.floor(state.rng() * pool.length)] : ns.dirs[0];
+  }
+
+  function relocateCreature(c, state) {
+    const ns = state.night.settings || nightSettings(state.night.number, state.cfg);
+    c.dir = pickUnoccupiedWindow(c, state, ns);
+    c.dist = state.cfg.retreatDist;
+    c.offsetX = Math.round((state.rng() - 0.5) * 36);
+    c.state = 'STALKING';
+    c.pose = 'WAIT';
+    c.unwatchedTime = 0;
+    c.lookAwayCount = 0;
+    c.slammedThisApproach = false;
+    c.shiftTimer = ns.shiftMin + state.rng() * ns.shiftSpan;
+  }
+
+  function handleShutter(state, blastedSet) {
+    const { camera, cockpit, cfg } = state;
+    if (camera.chargeTimer > 0) return false;
+
+    const hadFilm = camera.filmLeft > 0;
+    const batBefore = camera.battery !== undefined ? camera.battery : 1.0;
+    const chargeMult = batBefore <= 0 ? cfg.emptyBatteryChargeMult : 1.0;
+
+    camera.chargeTimer = cfg.chargeTime * chargeMult;
+    camera.blindTimer = cfg.blindTime;
+    camera.battery = clamp(batBefore - cfg.flashBatteryCost, 0, 1);
+
+    const vf = getViewfinderRect(state);
+    let bestCreature = null;
+    let bestGradeObj = null;
+
+    if (hadFilm) {
+      camera.filmLeft -= 1;
+      camera.photoPopupTimer = 3.2;
+      state.events.push({ type: 'SHUTTER_BLAST' });
+
+      bestGradeObj = gradePhoto(null, state);
+      if (batBefore > 0) {
+        const beam = getNightVisionCircle(state);
+        for (const c of state.creatures) {
+          const rect = creatureScreenRect(c, cockpit.panX);
+          if (overlapArea(beam, rect) > 0) {
+            const g = gradePhoto(c, state);
+            if (!bestCreature || g.score >= bestGradeObj.score) {
+              bestCreature = c;
+              bestGradeObj = g;
+            }
+          }
+        }
+      } else {
+        // Dead battery before shot -> BLURRY NO_LIGHT if any creature was in viewfinder
+        for (const c of state.creatures) {
+          const rect = creatureScreenRect(c, cockpit.panX);
+          if (overlapArea(vf, rect) > 0) {
+            bestCreature = c;
+            bestGradeObj = {
+              grade: 'BLURRY',
+              reason: 'NO_LIGHT',
+              reasonText: 'BATTERY DEAD — NIGHT-VISION OFF',
+              score: 0,
+              fill: 0,
+              completeness: 0,
+              dir: c.dir,
+              dist: Number(c.dist.toFixed(2)),
+              pose: c.pose || 'WAIT',
+            };
+            break;
+          }
+        }
+      }
+      bestGradeObj.night = state.night.number;
+    } else {
+      // 0 film remaining: test-flash button pushes back creatures without recording a photo
+      state.events.push({ type: 'TEST_FLASH' });
+    }
+
+    // Any creature in the currently aimed window cone or viewfinder gets blasted back by the high-voltage flash!
+    let blastedAny = false;
+    for (const c of state.creatures) {
+      const rect = creatureScreenRect(c, cockpit.panX);
+      const inAimedWindow = (rect.eyeX >= DIRECT_GAZE_MIN_X && rect.eyeX <= DIRECT_GAZE_MAX_X) || overlapArea(vf, rect) > 0;
+      if (inAimedWindow) {
+        state.events.push({ type: 'MONSTER_SCREAM', dir: c.dir, pan: headRelativePan(c, cockpit.panX) });
+        relocateCreature(c, state);
+        if (blastedSet) blastedSet.add(c);
+        blastedAny = true;
+      }
+    }
+    if (blastedAny) {
+      cockpit.sanity = clamp((cockpit.sanity !== undefined ? cockpit.sanity : 1) + cfg.sanityFlashRelief, 0, 1);
+    }
+
+    const gotEvidence = Boolean(hadFilm && bestGradeObj && bestGradeObj.grade === 'EVIDENCE');
+    if (hadFilm) {
+      if (gotEvidence) {
+        state.night.evidenceCount += 1;
+        // Proof = grip on reality (Darkest-Dungeon style relief for a successful risky action)
+        cockpit.sanity = clamp((cockpit.sanity !== undefined ? cockpit.sanity : 1) + cfg.sanityEvidenceRelief, 0, 1);
+      }
+      camera.lastPhoto = bestGradeObj;
+      camera.allPhotos.push(bestGradeObj);
+    }
+
+    if (cockpit.resolveState && cockpit.resolveState !== 'NORMAL' && (blastedAny || gotEvidence)) {
+      cockpit.resolveState = 'NORMAL';
+      cockpit.resolveTrait = null;
+      cockpit.resolveTimer = 0;
+      cockpit.sanity = Math.max(cockpit.sanity !== undefined ? cockpit.sanity : 0, 0.45);
+      state.events.push({ type: 'RESOLVE_CLEARED' });
+    }
+    return true;
+  }
+
+  function maybeMisdirectPan(pan, state) {
+    const { cockpit } = state;
+    const sanity = cockpit.sanity !== undefined ? cockpit.sanity : 1;
+    const paranoid = cockpit.resolveTrait === 'PARANOID';
+    if (sanity >= 0.55 && !paranoid) return pan;
+    const chance = (1 - sanity) * (paranoid ? 0.65 : 0.35);
+    if (state.rng() < chance) {
+      return Math.abs(pan) < 0.08 ? (state.rng() < 0.5 ? -0.85 : 0.85) : -pan;
+    }
+    return pan;
+  }
+
+  function triggerWindowSlam(c, state) {
+    if (!c || c.slammedThisApproach) return;
+    const { cockpit, cfg } = state;
+    c.slammedThisApproach = true;
+    cockpit.shakeTimer = 0.38;
+    const curSanity = cockpit.sanity !== undefined ? cockpit.sanity : 1;
+    cockpit.sanity = clamp(curSanity - cfg.sanitySlamCost, 0, 1);
+    if (cockpit.windowCracks && (cockpit.windowCracks[c.dir] || 0) >= 2) {
+      // 3rd slam on an already heavily-cracked pane shatters the window -> BREACH
+      c.dist = 0;
+      return;
+    }
+    if (cockpit.windowCracks) {
+      cockpit.windowCracks[c.dir] = Math.min(2, (cockpit.windowCracks[c.dir] || 0) + 1);
+    }
+    const slamPan = headRelativePan(c, cockpit.panX);
+    state.events.push({ type: 'WINDOW_SLAM', pan: slamPan, near: 1 - c.dist });
+  }
+
+  function step(state, input, dt) {
+    const inp = input || {};
+    state.events = [];
+
+    if (state.phase === 'TITLE') {
+      if (inp.action || inp.shoot) {
+        const ns = nightSettings(1, state.cfg);
+        state.night.number = 1;
+        state.night.title = ns.title;
+        state.night.subtitle = ns.subtitle;
+        state.night.requiredEvidence = ns.requiredEvidence || 2;
+        state.phase = 'NIGHT_INTRO';
+        state.events.push({ type: 'SWITCH_CLICK' });
+      }
+      return state;
+    }
+
+    if (state.phase === 'NIGHT_INTRO') {
+      if (inp.action || inp.shoot) {
+        startNight(state, state.night.number);
+        state.events.push({ type: 'SWITCH_CLICK' });
+      }
+      return state;
+    }
+
+    if (state.phase === 'NIGHT_SUMMARY') {
+      state.overlayLockTimer = Math.max(0, (state.overlayLockTimer || 0) - dt);
+      if (state.overlayLockTimer <= 0 && (inp.action || inp.shoot)) {
+        if (state.night.number >= 3) {
+          state.phase = 'VICTORY';
+          state.overlayLockTimer = 1.0;
+        } else {
+          const nextN = state.night.number + 1;
+          const ns = nightSettings(nextN, state.cfg);
+          state.night.number = nextN;
+          state.night.title = ns.title;
+          state.night.subtitle = ns.subtitle;
+          state.night.requiredEvidence = ns.requiredEvidence || 3;
+          state.phase = 'NIGHT_INTRO';
+        }
+        state.events.push({ type: 'SWITCH_CLICK' });
+      }
+      return state;
+    }
+
+    if (state.phase === 'GAME_OVER' || state.phase === 'VICTORY') {
+      state.overlayLockTimer = Math.max(0, (state.overlayLockTimer || 0) - dt);
+      if (state.overlayLockTimer <= 0 && (inp.action || inp.restart)) {
+        const fresh = createGame(state.cfg, Math.floor(state.rng() * 100000));
+        Object.assign(state, fresh);
+        startNight(state, 1);
+      }
+      return state;
+    }
+
+    // PLAYING PHASE
+    if (inp.forcePause) {
+      state.paused = true;
+      return state;
+    }
+    if (inp.pause) {
+      state.paused = !state.paused;
+      state.events.push({ type: 'SWITCH_CLICK' });
+      return state;
+    }
+    if (state.paused) {
+      return state;
+    }
+
+    const { cockpit, camera, cfg, night } = state;
+    const ns = night.settings || nightSettings(night.number, cfg);
+    const reqEvidence = night.requiredEvidence || ns.requiredEvidence || 2;
+
+    cockpit.leftCueTimer = Math.max(0, (cockpit.leftCueTimer || 0) - dt);
+    cockpit.rightCueTimer = Math.max(0, (cockpit.rightCueTimer || 0) - dt);
+    cockpit.resolveFreezeTimer = Math.max(0, (cockpit.resolveFreezeTimer || 0) - dt);
+    night.postEvidenceBannerTimer = Math.max(0, (night.postEvidenceBannerTimer || 0) - dt);
+
+    // 0. Night clock & Dawn check
+    night.timeElapsed += dt;
+    if (night.timeElapsed >= night.duration) {
+      if (night.evidenceCount >= reqEvidence) {
+        state.phase = 'NIGHT_SUMMARY';
+        state.overlayLockTimer = 1.0;
+        state.events.push({ type: 'DAWN_CHIME' });
+      } else {
+        state.phase = 'GAME_OVER';
+        state.endReason = 'NO_EVIDENCE';
+        state.overlayLockTimer = 1.0;
+      }
+      return state;
+    }
+
+    // 1. Camera viewfinder raise/lower, slowed lamp-scanning head pan, lamp sway & peripheral glimpse
+    const prevVf = cockpit.vfActive;
+    if (inp.aim !== undefined) {
+      cockpit.vfActive = Boolean(inp.aim);
+    }
+    if (cockpit.vfActive !== prevVf) {
+      state.events.push({ type: 'SWITCH_CLICK' });
+    }
+
+    // Head-turning is THE core verb: inertial, heavier behind the camera, limited by the cabin walls.
+    const trait = cockpit.resolveTrait;
+    let panMult = 1.0;
+    if (cockpit.vfActive) {
+      panMult = trait === 'TREMOR' ? cfg.tremorAimPanMult : cfg.aimPanMult;
+    }
+    const panDir = (inp.right && !inp.left) ? 1 : ((inp.left && !inp.right) ? -1 : 0);
+    const targetVel = panDir * cfg.panSpeed * panMult;
+    let vel = cockpit.panVelocity || 0;
+    vel += (targetVel - vel) * clamp(dt * cfg.panResponse, 0, 1);
+    if (panDir === 0 && Math.abs(vel) < 0.5) vel = 0;
+    let nextPan = cockpit.panX + vel * dt;
+    if (nextPan < PAN_MIN || nextPan > PAN_MAX) {
+      nextPan = clamp(nextPan, PAN_MIN, PAN_MAX);
+      vel = 0;
+    }
+    cockpit.panX = nextPan;
+    cockpit.panVelocity = vel;
+
+    if (cockpit.vfActive) {
+      const swayScale = trait === 'TREMOR' ? 1.8 : (trait === 'TUNNEL' ? 0.75 : (cockpit.resolveState === 'AFFLICTED' ? 1.15 : 1.0));
+      cockpit.nvSwayX = Math.round(Math.sin((night.timeElapsed || 0) * 4.2 + 0.7) * cfg.nvSwayAmp * swayScale - clamp(cockpit.panVelocity * 0.035, -7, 7));
+      cockpit.nvSwayY = Math.round(Math.cos((night.timeElapsed || 0) * 5.8 + 1.1) * (cfg.nvSwayAmp * 0.7) * swayScale);
+    } else {
+      cockpit.nvSwayX = 0;
+      cockpit.nvSwayY = 0;
+    }
+
+    const movingInPeriphery = state.creatures.some((c) => !isCreatureGazed(c, state) && isCreatureInPeripheral(c, state));
+    if (Math.abs(cockpit.panVelocity) > 10 && movingInPeriphery) {
+      const periphGain = trait === 'PARANOID' ? 1.6 : (trait === 'TUNNEL' ? 0.35 : 1.0);
+      cockpit.peripheralFlash = clamp((cockpit.peripheralFlash || 0) + dt * 5.0 * periphGain, 0, 1);
+    } else {
+      cockpit.peripheralFlash = Math.max(0, (cockpit.peripheralFlash || 0) - dt * 2.5);
+    }
+
+    // 2. Exterior storm lightning ambience
+    cockpit.lightningTimer -= dt;
+    if (cockpit.lightningTimer <= 0) {
+      cockpit.lightningFlash = 0.28;
+      cockpit.lightningTimer = 6.0 + state.rng() * 8.0;
+    } else if (cockpit.lightningFlash > 0) {
+      cockpit.lightningFlash = Math.max(0, cockpit.lightningFlash - dt);
+    }
+
+    // 3. Camera timers, battery drain & Shutter trigger (Must raise viewfinder first to prevent 0-frame blind-sniping!)
+    if (camera.chargeTimer > 0) {
+      camera.chargeTimer = Math.max(0, camera.chargeTimer - dt);
+    }
+    if (camera.blindTimer > 0) {
+      camera.blindTimer = Math.max(0, camera.blindTimer - dt);
+    }
+    if (camera.photoPopupTimer > 0) {
+      camera.photoPopupTimer = Math.max(0, camera.photoPopupTimer - dt);
+    }
+    if (cockpit.shootHintTimer > 0) {
+      cockpit.shootHintTimer = Math.max(0, cockpit.shootHintTimer - dt);
+    }
+    if (cockpit.vfActive && camera.battery > 0) {
+      camera.battery = clamp(camera.battery - cfg.batteryDrainRate * dt, 0, 1);
+    }
+
+    const blastedThisTick = new Set();
+    if (inp.shoot) {
+      if (cockpit.vfActive) {
+        handleShutter(state, blastedThisTick);
+      } else {
+        cockpit.shootHintTimer = 1.2;
+        state.events.push({ type: 'SWITCH_CLICK' });
+      }
+    }
+
+    // If remaining film exposures cannot possibly reach the required evidence count -> investigation failed
+    if (night.evidenceCount + camera.filmLeft < reqEvidence && camera.blindTimer === 0) {
+      state.phase = 'GAME_OVER';
+      state.endReason = 'OUT_OF_FILM';
+      state.overlayLockTimer = 1.0;
+      return state;
+    }
+
+    if (night.evidenceCount >= reqEvidence && !night.postEvidenceAlert && camera.blindTimer <= 0) {
+      night.postEvidenceAlert = true;
+      night.postEvidenceBannerTimer = 3.5;
+      state.events.push({ type: 'ALERT_ESCALATE' });
+    }
+
+    // 4. Composure (San), hallucinations & Panic Breakdown — Darkest-Dungeon-inspired trauma that NEVER locks controls.
+    //    · Stress is a VISIBLE resource (ECG monitor on the left sill, HR inside the viewfinder).
+    //    · Costs: a long unbroken naked-eye stare (peeks are cheap), window slams, total darkness.
+    //    · Relief: looking through the lens, flash-blasting it back, and EVIDENCE photos.
+    //    · At 0 sanity, the mind enters an acute Panic symptom (PARANOID / TREMOR / TUNNEL) — never a heroic buff,
+    //      never an input lock — and stabilizes only when you capture EVIDENCE or flash-blast a threat (20s safety cap).
+    cockpit.resolveBannerTimer = Math.max(0, (cockpit.resolveBannerTimer || 0) - dt);
+    if (cockpit.shakeTimer > 0) {
+      cockpit.shakeTimer = Math.max(0, cockpit.shakeTimer - dt);
+    }
+
+    if (cockpit.lightningFlash > 0.05) {
+      cockpit.hallucinations = [];
+    } else if (cockpit.hallucinations && cockpit.hallucinations.length > 0) {
+      const nextH = [];
+      for (const h of cockpit.hallucinations) {
+        h.timer -= dt;
+        if (h.timer <= 0) continue;
+        // The lens never lies: fake shadows dissolve the moment the night-vision sees them
+        if (cockpit.vfActive && isCreatureInNightVision(h, state)) continue;
+        nextH.push(h);
+      }
+      cockpit.hallucinations = nextH;
+    }
+
+    const curSanity = cockpit.sanity !== undefined ? cockpit.sanity : 1.0;
+    if (curSanity < 0.70 && cockpit.lightningFlash <= 0.05 && (!cockpit.hallucinations || cockpit.hallucinations.length === 0)) {
+      const rateMult = trait === 'PARANOID' ? 2.4 : 1.0;
+      cockpit.hallucinationTimer = (cockpit.hallucinationTimer !== undefined ? cockpit.hallucinationTimer : 3.5) - dt * rateMult;
+      if (cockpit.hallucinationTimer <= 0) {
+        cockpit.hallucinationTimer = 3.2 + state.rng() * 2.8;
+        const hDir = pickUnoccupiedWindow({ dir: 'NONE' }, state, ns);
+        const hCand = {
+          id: 99,
+          dir: hDir,
+          dist: Number((0.46 + state.rng() * 0.26).toFixed(3)),
+          offsetX: Math.round((state.rng() - 0.5) * 24),
+          pose: 'WAIT',
+          timer: 3.5 + state.rng() * 2.5,
+          isHallucination: true,
+        };
+        if (!(cockpit.vfActive && isCreatureInNightVision(hCand, state))) {
+          cockpit.hallucinations = [hCand];
+        }
+      }
+    }
+
+    const staredCreatures = state.creatures.filter((c) => isCreatureGazed(c, state));
+    const staredHallucinations = (cockpit.hallucinations || []).filter(
+      (h) => !cockpit.vfActive && camera.blindTimer <= 0 && isCreatureInViewCone(h, state)
+    );
+    // Peeking is cheap, staring is expensive: cost ramps up with the length of the unbroken stare
+    if (staredCreatures.length > 0) {
+      cockpit.stareTime = (cockpit.stareTime || 0) + dt;
+    } else {
+      cockpit.stareTime = Math.max(0, (cockpit.stareTime || 0) - dt * 2.5);
+    }
+    const stareRamp = 0.2 + 0.8 * clamp(((cockpit.stareTime || 0) - cfg.stareGrace) / Math.max(0.01, cfg.stareRamp), 0, 1);
+
+    let sanityDrain = 0;
+    if (staredCreatures.length > 0) {
+      const nearestDist = staredCreatures.reduce((m, c) => Math.min(m, c.dist), 1);
+      sanityDrain += cfg.sanityStareDrain * (1 + (1 - nearestDist) * 1.4) * stareRamp;
+    }
+    if (staredHallucinations.length > 0) {
+      sanityDrain += cfg.sanityStareDrain * 0.5;
+    }
+    if (camera.battery !== undefined && camera.battery <= 0) {
+      sanityDrain += cfg.sanityDarkDrain;
+    }
+
+    const lensCalm = cockpit.vfActive && camera.battery > 0 && camera.blindTimer <= 0;
+    if (sanityDrain > 0) {
+      cockpit.sanity = clamp(curSanity - sanityDrain * dt, 0, 1);
+    } else if (lensCalm) {
+      // Watching it through a screen makes it bearable — but your naked eyes are covered, so it keeps creeping
+      cockpit.sanity = clamp(curSanity + cfg.sanityLensRecover * dt, 0, 1);
+    } else if (!state.creatures.some((c) => c.dist <= 0.45)) {
+      cockpit.sanity = clamp(curSanity + cfg.sanityRecoverRate * dt, 0, 1);
+    }
+    cockpit.stareDread = clamp((1 - cockpit.sanity) * 0.75 + (staredCreatures.length > 0 ? 0.25 : 0), 0, 1);
+
+    if (cockpit.resolveState !== 'NORMAL') {
+      cockpit.resolveTimer = Math.max(0, (cockpit.resolveTimer || 0) - dt);
+      if (cockpit.resolveTimer <= 0) {
+        cockpit.sanity = Math.max(cockpit.sanity, 0.38);
+        cockpit.resolveState = 'NORMAL';
+        cockpit.resolveTrait = null;
+      }
+    } else if (cockpit.sanity <= 0) {
+      // Panic Breakdown (100% realistic trauma symptoms — never a heroic RPG buff, never locks controls)
+      const symptoms = ['PARANOID', 'TREMOR', 'TUNNEL'];
+      cockpit.resolveFreezeTimer = cfg.resolveFreezeDuration;
+      cockpit.resolveTimer = cfg.resolveDuration;
+      cockpit.resolveBannerTimer = 3.5;
+      cockpit.resolveState = 'AFFLICTED';
+      cockpit.resolveTrait = symptoms[Math.floor(state.rng() * symptoms.length)];
+      cockpit.sanity = 0.15;
+      state.events.push({ type: 'SANITY_AFFLICTED', trait: cockpit.resolveTrait });
+    }
+
+    // 5. Pure "123 Wooden Man" Creature AI
+    let closestCreature = null;
+    const alertApproachMult = night.postEvidenceAlert ? (cfg.postEvidenceApproachMult || 1.18) : 1.0;
+    const alertShiftMult = night.postEvidenceAlert ? (cfg.postEvidenceShiftMult || 0.78) : 1.0;
+
+    for (const c of state.creatures) {
+      if (blastedThisTick.has(c)) {
+        if (!closestCreature || c.dist < closestCreature.dist) closestCreature = c;
+        continue;
+      }
+
+      const wasFrozen = c.state === 'FROZEN';
+      const inCone = isCreatureInViewCone(c, state);
+      const gazed = isCreatureGazed(c, state);
+      const luredInVf = inCone && cockpit.vfActive && camera.blindTimer <= 0;
+      const farWaitLure = luredInVf && c.dist > 0.62 && (c.pose || 'WAIT') === 'WAIT';
+
+      c.glintVisible = Math.max(0, (c.glintVisible || 0) - dt);
+
+      if (gazed) {
+        // SACRED RULE: While your central naked eyes are on it, it is 100% DEAD STILL.
+        // Zero movement, zero lateral drift, zero cheat-timers, dead silence.
+        c.state = 'FROZEN';
+        // It learns your eyes: after a long unbroken stare the "frozen" thing creeps anyway.
+        // Staring forever is not a safe answer — peek, look away, and re-acquire instead.
+        const creep = clamp(((cockpit.stareTime || 0) - cfg.stareCreepDelay) / Math.max(0.01, cfg.stareCreepRamp), 0, 1);
+        if (creep > 0) {
+          c.dist = Math.max(0, c.dist - cfg.approachSpeed * ns.approachMult * alertApproachMult * (c.speedScale || 1.0) * cfg.stareCreepMult * creep * dt);
+          c.soundCooldown -= dt;
+          if (c.soundCooldown <= 0) {
+            c.soundCooldown = 1.0 - creep * 0.45;
+            state.events.push({ type: 'FOOTSTEP', pan: headRelativePan(c, cockpit.panX), near: (1 - c.dist) * 0.7 });
+          }
+        }
+        if (c.dist <= cfg.lungeDist) {
+          c.pose = 'LUNGE';
+          if (c.dist <= cfg.slamDist) {
+            triggerWindowSlam(c, state);
+          }
+        } else if (!wasFrozen && (c.unwatchedTime || 0) > 0.15 && c.pose !== 'LUNGE') {
+          c.pose = 'COIL';
+        }
+        c.unwatchedTime = 0;
+      } else {
+        // Sight is interrupted (turned head away, covered eyes with camera viewfinder, or flash-blinded)
+        c.state = 'STALKING';
+        if (wasFrozen) {
+          c.lookAwayCount = (c.lookAwayCount || 0) + 1;
+          c.unwatchedTime = 0;
+        }
+        c.unwatchedTime = (c.unwatchedTime || 0) + dt;
+
+        if (luredInVf) {
+          if (farWaitLure) {
+            // Phase 1 anti-cheese: holding SHIFT on a far WAIT creature makes it drift laterally instead of auto-centering
+            driftLateral(c, 18, dt);
+          } else if (c.offsetX) {
+            // Camera body covers your naked eyes -> creature unfreezes and stalks straight toward the lens!
+            const pull = Math.min(Math.abs(c.offsetX), 28 * dt);
+            c.offsetX -= Math.sign(c.offsetX) * pull;
+          }
+        } else {
+          // Lateral movement between pine trees when unwatched in a blindspot
+          driftLateral(c, 22, dt);
+
+          // Window shifting when left unwatched at medium-to-far range
+          c.shiftTimer = (c.shiftTimer !== undefined ? c.shiftTimer : 5.0) - dt;
+          if (c.shiftTimer <= 0 && c.dist > 0.38) {
+            c.dir = pickUnoccupiedWindow(c, state, ns);
+            c.offsetX = Math.round((state.rng() - 0.5) * 32);
+            const rawPan = headRelativePan(c, cockpit.panX);
+            state.events.push({ type: 'BRANCH_SNAP', pan: maybeMisdirectPan(rawPan, state), near: 1 - c.dist });
+            c.shiftTimer = (ns.shiftMin + state.rng() * ns.shiftSpan) * alertShiftMult;
+          }
+        }
+
+        // Pose-driven approach rhythm: deceptive slow WAIT -> explosive COIL -> point-blank LUNGE
+        let poseMult = 1.0;
+        if (farWaitLure) {
+          c.pose = 'WAIT';
+          poseMult = 0.28;
+        } else if (c.dist <= cfg.lungeDist) {
+          c.pose = 'LUNGE';
+          poseMult = cfg.lungeMult;
+        } else if ((c.pose || 'WAIT') === 'WAIT') {
+          if ((c.lookAwayCount || 0) >= 2 || c.unwatchedTime >= 0.85 || c.dist < 0.62) {
+            c.pose = 'COIL';
+            poseMult = cfg.coilMult;
+          } else {
+            poseMult = cfg.waitMult;
+          }
+        } else {
+          c.pose = 'COIL';
+          poseMult = cfg.coilMult;
+        }
+
+        const stepDist = cfg.approachSpeed * ns.approachMult * alertApproachMult * (c.speedScale || 1.0) * poseMult * dt;
+        c.dist = Math.max(0, c.dist - stepDist);
+        if (c.dist <= cfg.lungeDist) {
+          c.pose = 'LUNGE';
+          if (c.dist <= cfg.slamDist) {
+            triggerWindowSlam(c, state);
+          }
+        }
+
+        // Periodic crimson eye glint when lurking in darkness
+        c.glintTimer = (c.glintTimer !== undefined ? c.glintTimer : 1.0) - dt;
+        if (c.glintTimer <= 0) {
+          c.glintTimer = 0.9 + c.dist * 0.9;
+          c.glintVisible = 0.26;
+        }
+
+        // Stereo spatial audio cues (only emitted while moving — dead silent when frozen!)
+        c.soundCooldown -= dt;
+        if (c.soundCooldown <= 0) {
+          c.soundCooldown = (luredInVf ? 0.65 : 1.25) + c.dist * 1.4;
+          const rawPan = headRelativePan(c, cockpit.panX);
+          const pan = maybeMisdirectPan(rawPan, state);
+          if (c.dist <= cfg.lungeDist) {
+            state.events.push({ type: 'METAL_SCRATCH', pan, near: 1 - c.dist });
+          } else {
+            state.events.push({ type: 'FOOTSTEP', pan, near: 1 - c.dist });
+          }
+        }
+      }
+
+      if (!closestCreature || c.dist < closestCreature.dist) {
+        closestCreature = c;
+      }
+
+      // Window breach -> instant game over
+      if (c.dist <= 0) {
+        state.phase = 'GAME_OVER';
+        state.endReason = 'BREACH';
+        state.breachDir = c.dir;
+        state.overlayLockTimer = 1.0;
+        state.events.push({ type: 'GLASS_SHATTER', dir: c.dir });
+        return state;
+      }
+    }
+
+    // Directional visual ripple cues for off-screen spatial sounds (honors PARANOID misdirection via ev.pan)
+    for (const ev of state.events) {
+      if (ev.type === 'FOOTSTEP' || ev.type === 'BRANCH_SNAP' || ev.type === 'METAL_SCRATCH' || ev.type === 'WINDOW_SLAM') {
+        if (typeof ev.pan === 'number') {
+          if (ev.pan <= -0.25) cockpit.leftCueTimer = cfg.audioCueDuration;
+          else if (ev.pan >= 0.25) cockpit.rightCueTimer = cfg.audioCueDuration;
+        }
+      }
+    }
+
+    // 5. Continuous rain ambience & proximity-driven heartbeat
+    cockpit.rainAmbienceTimer = (cockpit.rainAmbienceTimer !== undefined ? cockpit.rainAmbienceTimer : 0.25) - dt;
+    if (cockpit.rainAmbienceTimer <= 0) {
+      cockpit.rainAmbienceTimer = 0.45;
+      state.events.push({ type: 'RAIN_AMBIENCE', intensity: ns.rainMult });
+    }
+
+    // Heartbeat = the composure meter you HEAR: rate and volume follow lost composure plus how close it is.
+    const sanityGap = clamp(1 - (cockpit.sanity !== undefined ? cockpit.sanity : 1), 0, 1);
+    const proxStress = closestCreature ? clamp((0.82 - closestCreature.dist) / 0.62, 0, 1) : 0;
+    const heartStress = clamp(sanityGap * 0.9 + proxStress * 0.4, 0, 1);
+    if (heartStress > 0.12) {
+      cockpit.heartbeatTimer = (cockpit.heartbeatTimer !== undefined ? cockpit.heartbeatTimer : 0.45) - dt;
+      if (cockpit.heartbeatTimer <= 0) {
+        cockpit.heartbeatTimer = Math.max(0.42, 1.02 - heartStress * 0.60);
+        state.events.push({ type: 'HEARTBEAT', near: Number(clamp(0.15 + heartStress * 0.85, 0.1, 1).toFixed(2)) });
+      }
+    }
+
+    return state;
+  }
+
+  const API = {
+    SCREEN_W,
+    SCREEN_H,
+    WORLD_W,
+    MAX_PAN_X,
+    PAN_MIN,
+    PAN_MAX,
+    headRelativePan,
+    DIR_WORLD_X,
+    PILLAR_WORLD_X,
+    DIRECT_GAZE_MIN_X,
+    DIRECT_GAZE_MAX_X,
+    DEFAULTS,
+    makeConfig,
+    nightSettings,
+    creatureWorldPos,
+    creatureScreenRect,
+    getViewfinderRect,
+    getNightVisionCircle,
+    isCreatureInNightVision,
+    isCreatureInViewCone,
+    isCreatureInPeripheral,
+    isCreatureGazed,
+    gradePhoto,
+    inspectViewfinderTarget,
+    createGame,
+    startNight,
+    step,
+  };
+
+  root.Evidence16BitCore = API;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = API;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* EVIDENCE 1989: BLACK RAIN — Pure 16-bit 4-Layer Parallax Renderer (Lookout Cabin Spatial Frame, Peripheral Vision & Optical Focus). */
+(function (root) {
+  'use strict';
+
+  const C = root.Evidence16BitCore || (typeof require === 'function' ? require('./evidence-16bit-core.js') : null);
+  const W = C.SCREEN_W; // 320
+  const H = C.SCREEN_H; // 240
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  // 16-bit SNES/Genesis inspired dark atmospheric palette (Outlast-tier naked-eye darkness)
+  const PAL = {
+    voidBlack: '#07080d',
+    nightSky: '#04060c',
+    stormCloud: '#090d18',
+    lightningSky: '#8fa8d6',
+    farPine: '#060a10',
+    midPine: '#081016',
+    nearPine: '#050b0e',
+    mudGround: '#07080d',
+    creatureShadow: '#050608',
+    creatureRim: '#2e3d4f',
+    corpsePale: '#cfd6de',
+    corpseDim: '#7f8c9a',
+    eyeRed: '#ff2233',
+    eyeGlow: '#ff7788',
+    breathFog: 'rgba(180, 205, 225, 0.16)',
+    rainStreak: '#527394',
+    cockpitDark: '#100e13',
+    cockpitTrim: '#221f28',
+    cockpitLeather: '#2e2523',
+    dashPanel: '#16141a',
+    amberGlow: '#ffb000',
+    amberDim: '#694800',
+    quartzGreen: '#38d973',
+    dangerRed: '#e62e2e',
+    polaroidWhite: '#e8e6df',
+  };
+
+  const NV_GREEN = '#7dffa6';
+  const NV_PALE = '#eaffef';
+
+  const FOREST_TREES = [
+    { wx: 35, h: 125, w: 38, layer: 1 },
+    { wx: 85, h: 148, w: 44, layer: 2 },
+    { wx: 130, h: 118, w: 34, layer: 1 },
+    { wx: 195, h: 140, w: 40, layer: 2 },
+    { wx: 245, h: 124, w: 36, layer: 1 },
+    { wx: 295, h: 135, w: 38, layer: 1 },
+    { wx: 355, h: 130, w: 38, layer: 1 },
+    { wx: 410, h: 145, w: 42, layer: 2 },
+    { wx: 465, h: 128, w: 36, layer: 1 },
+    { wx: 515, h: 150, w: 44, layer: 2 },
+    { wx: 570, h: 132, w: 38, layer: 1 },
+    { wx: 620, h: 142, w: 42, layer: 2 },
+  ];
+
+  function text(ctx, str, x, y, color, size, align) {
+    ctx.fillStyle = color || PAL.polaroidWhite;
+    ctx.font = 'bold ' + (size || 8) + 'px "Courier New", "Microsoft JhengHei", "PingFang TC", monospace';
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(str, Math.round(x), Math.round(y));
+  }
+
+  function drawPine16Bit(ctx, screenX, baseY, w, h, bodyColor, rimColor) {
+    if (screenX + w < -20 || screenX - w > W + 20) return;
+    const trunkW = Math.max(4, Math.round(w * 0.18));
+    ctx.fillStyle = PAL.voidBlack;
+    ctx.fillRect(Math.round(screenX - trunkW / 2), Math.round(baseY - h * 0.35), trunkW, Math.round(h * 0.35));
+
+    const tiers = 5;
+    const canopyH = h * 0.82;
+    for (let i = 0; i < tiers; i++) {
+      const ratio = (i + 1) / tiers;
+      const tierW = Math.round(w * (0.3 + 0.7 * ratio));
+      const tierH = Math.round(canopyH / tiers + 4);
+      const ty = Math.round(baseY - h + i * (canopyH / tiers));
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(Math.round(screenX - tierW / 2), ty, tierW, tierH);
+      if (rimColor) {
+        ctx.fillStyle = rimColor;
+        ctx.fillRect(Math.round(screenX - tierW / 2), ty, Math.max(2, Math.round(tierW * 0.15)), 2);
+      }
+    }
+  }
+
+  function drawCreatureBodyPass(ctx, cx, r, headR, shoulderW, torsoW, armW, pose, headCenterX, headTopY, bodyColor, rimColor) {
+    ctx.fillStyle = bodyColor;
+    if (pose === 'WAIT') {
+      ctx.fillRect(Math.round(cx - 2), Math.round(r.y + headR * 1.2), 4, Math.round(headR * 0.8));
+      ctx.fillRect(Math.round(cx - shoulderW / 2), Math.round(r.y + headR * 1.5), shoulderW, Math.round(r.h * 0.24));
+      ctx.fillRect(Math.round(cx - torsoW / 2), Math.round(r.y + headR * 1.9), torsoW, Math.round(r.h * 0.48));
+      ctx.fillRect(Math.round(headCenterX - headR), headTopY, headR * 2, Math.round(headR * 1.85));
+      const armTop = Math.round(r.y + headR * 1.6);
+      const armLen = Math.round(r.h * 0.68);
+      ctx.fillRect(Math.round(cx - shoulderW / 2 - armW + 1), armTop, armW, armLen);
+      ctx.fillRect(Math.round(cx + shoulderW / 2 - 1), armTop, armW, armLen);
+      ctx.fillRect(Math.round(cx - shoulderW / 2 - armW - 1), armTop + armLen, 1, 5);
+      ctx.fillRect(Math.round(cx + shoulderW / 2 + armW), armTop + armLen, 1, 5);
+    } else if (pose === 'COIL') {
+      const crouchY = Math.round(r.y + r.h * 0.14);
+      const wideW = Math.round(shoulderW * 1.38);
+      ctx.fillRect(Math.round(cx - 2), Math.round(crouchY - headR * 0.65), 4, Math.round(headR * 0.85));
+      ctx.fillRect(Math.round(cx - wideW / 2), Math.round(crouchY + headR * 0.8), wideW, Math.round(r.h * 0.26));
+      ctx.fillRect(Math.round(cx - torsoW * 0.62), Math.round(crouchY + headR * 1.3), Math.round(torsoW * 1.24), Math.round(r.h * 0.42));
+      ctx.fillRect(Math.round(headCenterX - headR), headTopY, headR * 2, Math.round(headR * 1.75));
+      ctx.fillRect(Math.round(cx - wideW / 2 - armW * 2), Math.round(crouchY + headR * 0.35), armW * 2, Math.round(r.h * 0.48));
+      ctx.fillRect(Math.round(cx + wideW / 2), Math.round(crouchY + headR * 0.35), armW * 2, Math.round(r.h * 0.48));
+    } else {
+      const lungeW = Math.round(shoulderW * 1.28);
+      ctx.fillRect(Math.round(cx - lungeW / 2), Math.round(r.y + headR * 1.15), lungeW, Math.round(r.h * 0.38));
+      ctx.fillRect(Math.round(cx - torsoW / 2), Math.round(r.y + headR * 1.65), torsoW, Math.round(r.h * 0.52));
+      ctx.fillRect(Math.round(headCenterX - headR * 1.08), headTopY, Math.round(headR * 2.16), Math.round(headR * 2.05));
+      const clawH = Math.round(r.h * 0.58);
+      ctx.fillRect(Math.round(cx - lungeW / 2 - armW - 1), Math.max(2, Math.round(r.y - headR * 0.7)), armW + 2, clawH);
+      ctx.fillRect(Math.round(cx + lungeW / 2 - 1), Math.max(2, Math.round(r.y - headR * 0.7)), armW + 2, clawH);
+    }
+
+    if (rimColor) {
+      ctx.fillStyle = rimColor;
+      const rimW = pose === 'COIL' ? Math.round(shoulderW * 1.38) : shoulderW;
+      const rimY = pose === 'COIL' ? Math.round(r.y + r.h * 0.14 + headR * 0.8) : Math.round(r.y + headR * 1.5);
+      ctx.fillRect(Math.round(cx - rimW / 2), rimY, rimW, 2);
+      ctx.fillRect(Math.round(headCenterX - headR), headTopY, headR * 2, 2);
+    }
+  }
+
+  function computeHeartBpm(state) {
+    const cockpit = (state && state.cockpit) || {};
+    const sanityGap = clamp(1 - (cockpit.sanity !== undefined ? cockpit.sanity : 1), 0, 1);
+    let minDist = 1.0;
+    for (const c of ((state && state.creatures) || [])) {
+      if (c.dist < minDist) minDist = c.dist;
+    }
+    const proxStress = clamp((0.82 - minDist) / 0.62, 0, 1);
+    return 65 + Math.round(sanityGap * 85 + proxStress * 25);
+  }
+
+  function drawCreature16Bit(ctx, c, state) {
+    const { cockpit } = state;
+    const r = C.creatureScreenRect(c, cockpit.panX);
+    if (r.x + r.w < -8 || r.x > W + 8) return;
+
+    const inCone = C.isCreatureInViewCone(c, state);
+    const inPeripheral = C.isCreatureInPeripheral ? C.isCreatureInPeripheral(c, state) : !inCone;
+    const time = state.night ? state.night.timeElapsed : 0;
+    const isLightningTruth = (cockpit.lightningFlash || 0) > 0.10;
+    const inNV = Boolean(cockpit.vfActive && C.isCreatureInNightVision(c, state));
+
+    // Hallucinations vanish immediately under active camera lamp or lightning truth flash
+    if (c.isHallucination) {
+      if (isLightningTruth || inNV) return;
+      const hcx = Math.round(r.x + r.w / 2);
+      const hHeadR = Math.max(4, Math.round(r.w * 0.34));
+      const hShoulderW = Math.round(r.w * 1.16);
+      const hTorsoW = Math.round(r.w * 0.66);
+      const hArmW = Math.max(2, Math.round(r.w * 0.18));
+      const hHeadX = hcx + Math.round(Math.sin(time * 18 + c.id) * 2);
+      const hOffsets = [[-5, 0], [5, 0], [0, 0]];
+      ctx.save();
+      for (let i = 0; i < hOffsets.length; i++) {
+        const [ox, oy] = hOffsets[i];
+        const isCore = i === 2;
+        ctx.globalAlpha = isCore ? 0.42 : 0.18;
+        drawCreatureBodyPass(
+          ctx, hcx + ox, { x: r.x + ox, y: r.y + oy, w: r.w, h: r.h },
+          hHeadR, hShoulderW, hTorsoW, hArmW, 'WAIT', hHeadX + ox, r.y + oy, isCore ? '#020305' : '#182436', null
+        );
+      }
+      const hEyeSep = Math.max(3, Math.round(hHeadR * 0.52));
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = PAL.eyeRed;
+      ctx.fillRect(Math.round(hHeadX - hEyeSep - 2), r.eyeY - 1, 4, 4);
+      ctx.fillRect(Math.round(hHeadX + hEyeSep - 2), r.eyeY - 1, 4, 4);
+      ctx.restore();
+      return;
+    }
+
+    // The naked eye (and the corner of the eye) only ever learns WHERE something is — never how far,
+    // how big or which pose. That information lives exclusively inside the camera.
+    const nr = C.creatureScreenRect({ dir: c.dir, dist: 0.6, offsetX: c.offsetX, pose: 'WAIT' }, cockpit.panX);
+    const seesTruth = isLightningTruth;
+
+    // Peripheral motion trail: turning the head past an unwatched creature reveals a smeared afterimage,
+    // streaked against the direction of your head movement.
+    if (!inCone && inPeripheral) {
+      const strideBob = Math.round(Math.sin(time * 8.5 + c.id) * 2);
+      const strideSway = Math.round(Math.cos(time * 5.5 + c.id) * 2);
+      const pcx = Math.round(nr.x + nr.w / 2) + strideSway;
+      const pHeadR = Math.max(4, Math.round(nr.w * 0.34));
+      const pShoulderW = Math.round(nr.w * 1.16);
+      const pTorsoW = Math.round(nr.w * 0.66);
+      const pArmW = Math.max(2, Math.round(nr.w * 0.18));
+      const pHeadY = nr.y + strideBob;
+      const pHeadX = pcx + Math.max(2, Math.round(pHeadR * 0.35));
+      const flashBoost = cockpit.peripheralFlash || 0;
+      const trailBoost = 1 + Math.round(flashBoost * 6);
+      const tx = (cockpit.panVelocity || 0) >= 0 ? 1 : -1;
+      const pOffsets = [[4 * tx * trailBoost, 0], [2 * tx * trailBoost, 0], [-3 * tx, 0], [0, 0]];
+
+      ctx.save();
+      for (let i = 0; i < pOffsets.length; i++) {
+        const [ox, oy] = pOffsets[i];
+        ctx.globalAlpha = clamp((i === pOffsets.length - 1 ? 0.38 : 0.16) + flashBoost * 0.22, 0.12, 0.58);
+        drawCreatureBodyPass(
+          ctx, pcx + ox, { x: nr.x + ox, y: nr.y + strideBob + oy, w: nr.w, h: nr.h },
+          pHeadR, pShoulderW, pTorsoW, pArmW, 'WAIT', pHeadX + ox, pHeadY + oy, PAL.creatureShadow, null
+        );
+      }
+      const pEyeSep = Math.max(3, Math.round(pHeadR * 0.52));
+      ctx.globalAlpha = clamp(0.45 + flashBoost * 0.35, 0.35, 0.85);
+      ctx.fillStyle = PAL.eyeRed;
+      ctx.fillRect(Math.round(pHeadX - pEyeSep - 2), nr.eyeY + strideBob - 1, 4, 4);
+      ctx.fillRect(Math.round(pHeadX + pEyeSep - 2), nr.eyeY + strideBob - 1, 4, 4);
+      ctx.restore();
+      return;
+    }
+
+    // Naked eye in the dark (outside night-vision, no lightning):
+    // a formless smudge of the SAME size at every distance, a neutral pose and a glint of eyes only while it moves.
+    // You can tell it is THERE and roughly WHERE — nothing else. The camera is not optional.
+    if (!inNV && !seesTruth) {
+      const ncx = Math.round(nr.x + nr.w / 2);
+      const nHeadR = Math.max(4, Math.round(nr.w * 0.34));
+      const nShoulderW = Math.round(nr.w * 1.18);
+      const nTorsoW = Math.round(nr.w * 0.68);
+      const nArmW = Math.max(2, Math.round(nr.w * 0.18));
+      const sanityGap = cockpit.sanity !== undefined ? (1 - cockpit.sanity) : 0;
+      const insanity = sanityGap * (cockpit.resolveTrait === 'PARANOID' ? 1.35 : 1.0);
+      const jitter = Math.round(Math.sin(time * 28 + c.id) * insanity * 4);
+      const spreadX = Math.max(4, Math.round(8 + insanity * 8));
+      const spreadY = Math.max(2, Math.round(3 + insanity * 3));
+      const nHeadX = ncx + Math.max(2, Math.round(nHeadR * 0.42)) + jitter;
+      const offsets = [
+        [-spreadX, 0],
+        [spreadX, 0],
+        [-Math.ceil(spreadX * 0.55), -spreadY],
+        [Math.ceil(spreadX * 0.55), spreadY],
+        [0, 0],
+      ];
+
+      ctx.save();
+      for (let i = 0; i < offsets.length; i++) {
+        const [ox, oy] = offsets[i];
+        const isCore = i === offsets.length - 1;
+        ctx.globalAlpha = isCore ? 0.52 : 0.22;
+        drawCreatureBodyPass(
+          ctx, ncx + ox, { x: nr.x + ox, y: nr.y + oy, w: nr.w, h: nr.h },
+          nHeadR, nShoulderW, nTorsoW, nArmW, 'WAIT', nHeadX + ox, nr.y + oy, isCore ? '#020305' : '#182436', null
+        );
+      }
+      if ((c.glintVisible || 0) > 0 && c.state !== 'FROZEN') {
+        const eyeSep = Math.max(3, Math.round(nHeadR * 0.52));
+        ctx.globalAlpha = clamp(0.42 + insanity * 0.2, 0.32, 0.62);
+        ctx.fillStyle = PAL.eyeRed;
+        ctx.fillRect(Math.round(nHeadX - eyeSep - 2), nr.eyeY - 2, 4, 4);
+        ctx.fillRect(Math.round(nHeadX + eyeSep - 2), nr.eyeY - 2, 4, 4);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Illuminated by active camera hot-shoe lamp (inNV) OR Lightning Truth Flash (isLightningTruth):
+    const cx = Math.round(r.x + r.w / 2);
+    const headR = Math.max(4, Math.round(r.w * 0.34));
+    const shoulderW = Math.round(r.w * 1.18);
+    const torsoW = Math.round(r.w * 0.68);
+    const armW = Math.max(2, Math.round(r.w * 0.18));
+    const pose = c.pose || 'WAIT';
+    const headOffset = pose === 'WAIT' ? Math.max(2, Math.round(headR * 0.42)) : 0;
+    const headCenterX = cx + headOffset;
+    const headTopY = pose === 'COIL' ? Math.round(r.y + r.h * 0.14) : r.y;
+
+    const effEvDist = state.cfg.evidenceDist;
+    const vfBlur = isLightningTruth
+      ? 0
+      : (c.dist <= effEvDist ? 0 : clamp((c.dist - effEvDist) / 0.44, 0.14, 0.85));
+
+    if (inNV) {
+      // Night-vision IR wash: the subject sits in a faint green aura (stepped, 16-bit)
+      ctx.save();
+      ctx.fillStyle = 'rgba(110, 255, 150, 0.07)';
+      ctx.fillRect(r.x - 10, r.y - 8, r.w + 20, r.h + 14);
+      ctx.fillStyle = 'rgba(110, 255, 150, 0.09)';
+      ctx.fillRect(r.x - 4, r.y - 3, r.w + 8, r.h + 6);
+      ctx.restore();
+    }
+
+    if (vfBlur > 0.05) {
+      const spreadX = Math.max(2, Math.round(vfBlur * 9));
+      const spreadY = Math.max(1, Math.round(vfBlur * 4));
+      const offsets = [
+        [-spreadX, 0],
+        [spreadX, 0],
+        [-Math.ceil(spreadX * 0.55), -spreadY],
+        [Math.ceil(spreadX * 0.55), spreadY],
+        [0, 0],
+      ];
+      ctx.save();
+      for (let i = 0; i < offsets.length; i++) {
+        const [ox, oy] = offsets[i];
+        ctx.globalAlpha = i === offsets.length - 1 ? 0.56 : 0.24;
+        drawCreatureBodyPass(
+          ctx, cx + ox, { x: r.x + ox, y: r.y + oy, w: r.w, h: r.h },
+          headR, shoulderW, torsoW, armW, pose, headCenterX + ox, headTopY + oy,
+          PAL.creatureShadow, i === offsets.length - 1 ? PAL.creatureRim : null
+        );
+      }
+      const eyeY = pose === 'COIL' ? Math.round(r.eyeY + r.h * 0.12) : r.eyeY;
+      const eyeSep = Math.max(3, Math.round(headR * 0.52));
+      const bokehSize = Math.max(3, Math.round(2 + vfBlur * 4));
+      ctx.globalAlpha = clamp(0.62 - vfBlur * 0.22, 0.26, 0.62);
+      ctx.fillStyle = PAL.eyeRed;
+      ctx.fillRect(Math.round(headCenterX - eyeSep - bokehSize / 2), Math.round(eyeY - bokehSize / 2), bokehSize, bokehSize);
+      ctx.fillRect(Math.round(headCenterX + eyeSep - bokehSize / 2), Math.round(eyeY - bokehSize / 2), bokehSize, bokehSize);
+      ctx.restore();
+      return;
+    }
+
+    const eyeY = pose === 'COIL' ? Math.round(r.eyeY + r.h * 0.12) : r.eyeY;
+    const eyeSep = Math.max(3, Math.round(headR * 0.52));
+
+    // RAZOR-SHARP TRUTH (Inside focused camera lamp at dist <= evidenceDist, or during lightning flash)
+    drawCreatureBodyPass(ctx, cx, r, headR, shoulderW, torsoW, armW, pose, headCenterX, headTopY, PAL.creatureShadow, PAL.creatureRim);
+
+    if (pose === 'LUNGE') {
+      const lungeW = Math.round(shoulderW * 1.28);
+      if (c.dist <= state.cfg.evidenceDist) {
+        ctx.fillStyle = PAL.breathFog;
+        ctx.fillRect(Math.round(headCenterX - headR * 1.35), Math.round(r.eyeY + headR * 0.15), Math.round(headR * 2.7), Math.round(headR * 1.6));
+      }
+      if (c.dist <= 0.24) {
+        const palmY = Math.round(headTopY + headR * 0.85);
+        const leftPalmX = Math.round(cx - lungeW * 0.68);
+        const rightPalmX = Math.round(cx + lungeW * 0.52);
+        ctx.fillStyle = PAL.corpseDim;
+        ctx.fillRect(leftPalmX, palmY, 10, 12);
+        ctx.fillRect(rightPalmX, palmY, 10, 12);
+        ctx.fillStyle = PAL.corpsePale;
+        for (let f = 0; f < 4; f++) {
+          ctx.fillRect(leftPalmX - 1 + f * 3, palmY - 9, 2, 10);
+          ctx.fillRect(rightPalmX - 1 + f * 3, palmY - 9, 2, 10);
+        }
+      }
+    }
+
+    const rimY = pose === 'COIL' ? Math.round(r.y + r.h * 0.14 + headR * 0.8) : Math.round(r.y + headR * 1.5);
+    if (headR >= 7) {
+      ctx.fillStyle = PAL.corpseDim;
+      for (let rib = 0; rib < 3; rib++) {
+        ctx.fillRect(Math.round(cx - torsoW * 0.32), rimY + 8 + rib * 5, Math.round(torsoW * 0.64), 1);
+      }
+    }
+
+    if (inNV) {
+      // Retro-reflective eyes blaze white in night-vision
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = NV_PALE;
+      ctx.fillRect(Math.round(headCenterX - eyeSep - 5), eyeY - 3, 10, 8);
+      ctx.fillRect(Math.round(headCenterX + eyeSep - 5), eyeY - 3, 10, 8);
+      ctx.restore();
+    }
+
+    // Uncanny Eyes & Rictus Grin: razor-sharp when in-focus in camera viewfinder!
+    const scleraW = c.dist <= 0.28 ? 6 : (headR >= 8 ? 4 : 3);
+    const scleraH = c.dist <= 0.28 ? 5 : 3;
+    ctx.fillStyle = PAL.corpsePale;
+    ctx.fillRect(Math.round(headCenterX - eyeSep - scleraW / 2), eyeY - 1, scleraW, scleraH);
+    ctx.fillRect(Math.round(headCenterX + eyeSep - scleraW / 2), eyeY - 1, scleraW, scleraH);
+    ctx.fillStyle = PAL.voidBlack;
+    ctx.fillRect(Math.round(headCenterX - eyeSep), eyeY, 2, 2);
+    ctx.fillRect(Math.round(headCenterX + eyeSep), eyeY, 2, 2);
+    ctx.fillStyle = PAL.eyeRed;
+    ctx.fillRect(Math.round(headCenterX - eyeSep), eyeY, 1, 1);
+    ctx.fillRect(Math.round(headCenterX + eyeSep), eyeY, 1, 1);
+
+    const mouthW = Math.max(4, Math.round(headR * 0.95));
+    const mouthH = Math.max(6, Math.round(headR * 0.80));
+    const mouthX = Math.round(headCenterX - mouthW / 2);
+    const mouthY = Math.round(eyeY + Math.max(4, headR * 0.48));
+    ctx.fillStyle = PAL.voidBlack;
+    ctx.fillRect(mouthX - 1, mouthY - 1, mouthW + 2, mouthH + 2);
+    ctx.fillStyle = PAL.corpsePale;
+    for (let tx = 0; tx < mouthW; tx += 2) {
+      ctx.fillRect(mouthX + tx, mouthY, 1, mouthH);
+    }
+  }
+
+  function drawExteriorLayers(ctx, state) {
+    const { cockpit } = state;
+    const panX = cockpit.panX;
+    const horizonY = 104;
+
+    // Layer 1: Storm Sky & Lightning
+    ctx.fillStyle = cockpit.lightningFlash > 0.1 ? PAL.lightningSky : PAL.nightSky;
+    ctx.fillRect(0, 0, W, horizonY);
+
+    ctx.fillStyle = PAL.stormCloud;
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 110 - Math.round(panX * 0.2)) % (W + 120)) - 40;
+      ctx.fillRect(cx, 14 + (i % 2) * 12, 86, 10);
+    }
+
+    // Mud ground
+    ctx.fillStyle = PAL.mudGround;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Layer 2: Far pine treeline (Parallax 0.55)
+    for (const t of FOREST_TREES) {
+      if (t.layer === 1) {
+        const sx = t.wx - panX * 0.55;
+        drawPine16Bit(ctx, sx, horizonY + 12, Math.round(t.w * 0.75), Math.round(t.h * 0.75), PAL.farPine, null);
+      }
+    }
+
+    // Creatures lurking in the treeline + sensory hallucinations
+    for (const c of state.creatures) {
+      drawCreature16Bit(ctx, c, state);
+    }
+    for (const h of (cockpit.hallucinations || [])) {
+      drawCreature16Bit(ctx, h, state);
+    }
+
+    // Near/midground pine trees (Parallax 0.85)
+    for (const t of FOREST_TREES) {
+      if (t.layer === 2) {
+        const sx = t.wx - panX * 0.85;
+        const rim = cockpit.lightningFlash > 0.1 ? PAL.lightningSky : '#0e1720';
+        drawPine16Bit(ctx, sx, horizonY + 34, t.w, t.h, PAL.midPine, rim);
+      }
+    }
+  }
+
+  // Clean v1 8-ray spiderweb glass fracture (carries across Night 1 -> Night 2 -> Night 3)
+  function drawWindowCrack16Bit(ctx, screenX, cy, level) {
+    if (screenX < -60 || screenX > W + 60 || !level) return;
+    const scale = level >= 2 ? 1.15 : 0.85;
+    const rays = [
+      [-34, -30], [32, -32], [-42, -4], [44, -2],
+      [-36, 18], [38, 22], [-18, 38], [22, 40],
+    ];
+    ctx.strokeStyle = PAL.corpsePale;
+    ctx.lineWidth = 1;
+    // Concentric spiderweb rings (clean v1 density)
+    const ringScales = level >= 2 ? [0.28, 0.56, 0.86, 1.12] : [0.35, 0.72];
+    for (const rs of ringScales) {
+      ctx.beginPath();
+      for (let i = 0; i < rays.length; i++) {
+        const [dx, dy] = rays[i];
+        const px = Math.round(screenX + dx * scale * rs);
+        const py = Math.round(cy + dy * scale * rs);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    // Radial impact lines from center
+    ctx.beginPath();
+    for (const [dx, dy] of rays) {
+      ctx.moveTo(screenX, cy);
+      ctx.lineTo(Math.round(screenX + dx * scale), Math.round(cy + dy * scale));
+    }
+    ctx.stroke();
+    // Impact core point
+    ctx.fillStyle = PAL.corpsePale;
+    ctx.fillRect(screenX - 2, cy - 2, 5, 5);
+  }
+
+  function drawWindowGlassLayer(ctx, state) {
+    const panX = state.cockpit.panX;
+    const time = state.night.timeElapsed || 0;
+
+    // Atmospheric 16-bit rain streaks across all lookout glass panes
+    ctx.save();
+    ctx.fillStyle = PAL.rainStreak;
+    for (let i = 0; i < 36; i++) {
+      const rx = ((i * 37 + Math.round(time * 88) - Math.round(panX * 0.9)) % W + W) % W;
+      const ry = ((i * 53 + Math.round(time * 205)) % 168);
+      ctx.fillRect(rx, ry, 1, 7);
+    }
+    ctx.restore();
+
+    // Persistent cross-night 16-bit spiderweb window cracks (retained across Night 1 -> Night 2 -> Night 3!)
+    const cracks = state.cockpit.windowCracks || {};
+    for (const dir of ['LEFT', 'FRONT', 'RIGHT']) {
+      if (cracks[dir] > 0) {
+        const wx = C.DIR_WORLD_X[dir] || 320;
+        drawWindowCrack16Bit(ctx, Math.round(wx - panX), 96, cracks[dir]);
+      }
+    }
+  }
+
+  function drawCockpitInterior(ctx, state) {
+    const { cockpit, camera, night } = state;
+    const panX = cockpit.panX;
+    const time = night.timeElapsed || 0;
+
+    // Lookout Tower / Observation Cabin timber-and-steel upper lintel
+    const roofH = 22;
+    ctx.fillStyle = PAL.cockpitDark;
+    ctx.fillRect(0, 0, W, roofH);
+    ctx.fillStyle = PAL.cockpitLeather;
+    ctx.fillRect(0, roofH - 4, W, 4);
+
+    // Classic Structural Window Pillars at World X = 160 and 468
+    const leftPillarX = Math.round(160 - panX);
+    const rightPillarX = Math.round(468 - panX);
+    ctx.fillStyle = PAL.cockpitDark;
+    ctx.fillRect(leftPillarX, 0, 18, H);
+    ctx.fillRect(rightPillarX, 0, 18, H);
+    ctx.fillStyle = PAL.cockpitLeather;
+    ctx.fillRect(leftPillarX + 15, 0, 3, H);
+    ctx.fillRect(rightPillarX, 0, 3, H);
+
+    // Outer cabin corner frames (World X <= 14 and >= 626)
+    ctx.fillStyle = PAL.cockpitDark;
+    ctx.fillRect(0, 0, Math.max(0, 14 - panX), H);
+    const rightEdge = Math.round(626 - panX);
+    if (rightEdge < W) ctx.fillRect(rightEdge, 0, W - rightEdge, H);
+
+    // Lookout Cabin Wooden/Metal Window Sill (No steering wheel, no rearview mirror — pure claustrophobic observation post!)
+    const sillY = 174;
+    ctx.fillStyle = PAL.cockpitLeather;
+    ctx.fillRect(0, sillY - 4, W, 6);
+    ctx.fillStyle = PAL.dashPanel;
+    ctx.fillRect(0, sillY + 2, W, H - (sillY + 2));
+    ctx.fillStyle = PAL.cockpitTrim;
+    ctx.fillRect(0, sillY + 2, W, 2);
+
+    // Diegetic desk quartz clock on the center window sill (00:00 -> 05:00 AM)
+    const progress = clamp(night.timeElapsed / Math.max(1, night.duration), 0, 1);
+    const hour = Math.floor(progress * 5);
+    const min = Math.floor((progress * 300) % 60);
+    const clockStr = '0' + hour + ':' + (min < 10 ? '0' + min : min) + ' AM';
+    const alertActive = Boolean(night.postEvidenceAlert);
+
+    const clockBoxX = Math.round(320 - panX) - 32;
+    if (clockBoxX + 64 > 0 && clockBoxX < W) {
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(clockBoxX, sillY + 14, 64, 18);
+      ctx.strokeStyle = alertActive ? (Math.floor(time * 3) % 2 === 0 ? PAL.dangerRed : PAL.amberGlow) : PAL.cockpitTrim;
+      ctx.strokeRect(clockBoxX, sillY + 14, 64, 18);
+      text(ctx, clockStr, clockBoxX + 32, sillY + 19, alertActive ? PAL.amberGlow : PAL.quartzGreen, 8, 'center');
+    }
+
+    // Engraved bearing plates under each window (orientation anchors for head-turning)
+    for (const [label, wx] of [['WEST', 95], ['NORTH', 320], ['EAST', 545]]) {
+      const bx = Math.round(wx - panX);
+      if (bx > -30 && bx < W + 30) text(ctx, label, bx, sillY + 5, PAL.amberDim, 6, 'center');
+    }
+
+    // WEST window sill (wx = 95): Diegetic Battery Gauge + Live ECG Stress / BPM Monitor
+    const westBoxX = Math.round(95 - panX) - 46;
+    if (westBoxX + 92 > 0 && westBoxX < W) {
+      const bpm = computeHeartBpm(state);
+      const bpmColor = bpm >= 125 ? PAL.dangerRed : (bpm >= 95 ? PAL.amberGlow : PAL.quartzGreen);
+      const batLevel = Math.ceil(clamp(camera.battery !== undefined ? camera.battery : 1, 0, 1) * 4);
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(westBoxX, sillY + 12, 92, 34);
+      ctx.strokeStyle = bpm >= 125 ? PAL.dangerRed : PAL.cockpitTrim;
+      ctx.strokeRect(westBoxX, sillY + 12, 92, 34);
+
+      text(ctx, 'BAT', westBoxX + 4, sillY + 15, PAL.amberGlow, 7);
+      for (let b = 0; b < 4; b++) {
+        ctx.fillStyle = b < batLevel ? (batLevel === 1 ? PAL.dangerRed : PAL.quartzGreen) : PAL.cockpitTrim;
+        ctx.fillRect(westBoxX + 24 + b * 6, sillY + 16, 4, 5);
+      }
+      text(ctx, bpm + ' BPM', westBoxX + 88, sillY + 15, bpmColor, 7, 'right');
+
+      // Live scrolling ECG waveform
+      ctx.fillStyle = '#0c1510';
+      ctx.fillRect(westBoxX + 4, sillY + 25, 84, 17);
+      const beatFreq = bpm / 60;
+      const amp = 3 + Math.min(5, Math.round((bpm - 65) / 14));
+      ctx.fillStyle = bpmColor;
+      for (let dx = 0; dx < 82; dx += 2) {
+        const phase = ((time * beatFreq * 1.4) + dx / 26) % 1;
+        let dy = 0;
+        if (phase > 0.42 && phase < 0.48) dy = -amp;
+        else if (phase >= 0.48 && phase < 0.54) dy = Math.round(amp * 0.7);
+        else if (phase >= 0.62 && phase < 0.70) dy = -Math.max(1, Math.round(amp * 0.35));
+        ctx.fillRect(westBoxX + 5 + dx, sillY + 34 + dy, 2, 2);
+      }
+    }
+
+    // Kodak 1600 film box resting on the right window sill
+    const reqEv = night.requiredEvidence || (night.settings && night.settings.requiredEvidence) || 2;
+    const passX = Math.round(502 - panX);
+    if (passX + 100 > 0 && passX < W) {
+      ctx.fillStyle = PAL.cockpitLeather;
+      ctx.fillRect(passX + 10, sillY + 12, 82, 34);
+      ctx.strokeStyle = PAL.amberDim;
+      ctx.strokeRect(passX + 10, sillY + 12, 82, 34);
+      text(ctx, 'KODAK 1600', passX + 16, sillY + 16, PAL.amberGlow, 7);
+      text(ctx, 'EXP: ' + camera.filmLeft, passX + 16, sillY + 27, camera.filmLeft > 0 ? PAL.polaroidWhite : PAL.dangerRed, 8);
+      text(ctx, night.evidenceCount + '/' + reqEv, passX + 86, sillY + 27, night.evidenceCount >= reqEv ? PAL.quartzGreen : PAL.amberDim, 7, 'right');
+    }
+
+    // Minimal top progress strip (no clock or film count — turn your head to check cabin instruments!)
+    ctx.fillStyle = 'rgba(7, 8, 13, 0.74)';
+    ctx.fillRect(6, 4, 308, 13);
+    text(ctx, 'NIGHT ' + night.number, 10, 6, PAL.amberDim, 8);
+    if (alertActive) {
+      text(ctx, '撐到 05:00 AM', W / 2, 6, Math.floor(time * 3) % 2 === 0 ? PAL.amberGlow : PAL.dangerRed, 8, 'center');
+    }
+    text(ctx, '證據 ' + night.evidenceCount + '/' + reqEv, 310, 6, night.evidenceCount >= reqEv ? PAL.quartzGreen : PAL.amberGlow, 8, 'right');
+  }
+
+  function drawPolaroidCard(ctx, p, px, py, w, h) {
+    ctx.fillStyle = PAL.polaroidWhite;
+    ctx.fillRect(px, py, w, h);
+    const innerW = w - 10;
+    const innerH = h - 24;
+    ctx.fillStyle = PAL.nightSky;
+    ctx.fillRect(px + 5, py + 5, innerW, innerH);
+
+    if (p && p.dir !== 'NONE') {
+      const midX = px + Math.round(w / 2);
+      const botY = py + 5 + innerH;
+      ctx.fillStyle = PAL.creatureShadow;
+      const silH = Math.round(12 + (p.fill || 0.4) * (innerH - 14));
+      const silW = p.pose === 'COIL' ? 22 : (p.pose === 'LUNGE' ? 20 : 16);
+      const silX = midX - Math.round(silW / 2);
+      ctx.fillRect(silX, botY - silH, silW, silH);
+      if (p.pose === 'LUNGE') {
+        ctx.fillRect(silX - 3, botY - silH - 3, 3, Math.round(silH * 0.6));
+        ctx.fillRect(silX + silW, botY - silH - 3, 3, Math.round(silH * 0.6));
+      }
+      ctx.fillStyle = PAL.eyeRed;
+      ctx.fillRect(midX - 4, botY - silH + 4, 2, 2);
+      ctx.fillRect(midX + 2, botY - silH + 4, 2, 2);
+    }
+
+    const gColor = !p ? PAL.dangerRed : (p.grade === 'EVIDENCE' ? '#0b7a3e' : p.grade === 'SUSPICIOUS' ? '#9c6200' : PAL.dangerRed);
+    const gLabel = !p ? '無畫面' : (p.grade === 'EVIDENCE' ? '清晰證據' : p.grade === 'SUSPICIOUS' ? '模糊可疑' : '失焦失敗');
+    text(ctx, gLabel, px + Math.round(w / 2), py + h - 18, gColor, 8, 'center');
+    text(ctx, p ? (p.score + ' PTS') : '0 PTS', px + Math.round(w / 2), py + h - 9, PAL.voidBlack, 7, 'center');
+  }
+
+  function drawViewfinderAndPhoto(ctx, state) {
+    const { cockpit, camera } = state;
+    const time = state.night ? state.night.timeElapsed : 0;
+
+    // 1. Camera viewfinder = night-vision screen. The camera IS the only light (IR emitter + phosphor display):
+    //    nothing else in the cabin illuminates the dark, which is what makes the camera mandatory.
+    if (cockpit.vfActive) {
+      const vf = C.getViewfinderRect(state);
+      const beam = C.getNightVisionCircle(state);
+      const ready = camera.chargeTimer <= 0;
+      const targetInfo = C.inspectViewfinderTarget(state);
+      const blur = targetInfo.blurAmount !== undefined ? targetInfo.blurAmount : (1 - (targetInfo.focusRatio || 0));
+      // Heavy dark camera body mask outside the viewfinder
+      ctx.fillStyle = 'rgba(5, 6, 9, 0.88)';
+      ctx.fillRect(0, 18, W, vf.y - 18);
+      ctx.fillRect(0, vf.y + vf.h, W, H - (vf.y + vf.h));
+      ctx.fillRect(0, vf.y, vf.x, vf.h);
+      ctx.fillRect(vf.x + vf.w, vf.y, W - (vf.x + vf.w), vf.h);
+
+      if (beam.active) {
+        // Phosphor-green wash over the whole screen
+        ctx.fillStyle = 'rgba(40, 150, 80, 0.15)';
+        ctx.fillRect(vf.x, vf.y, vf.w, vf.h);
+
+        // 16-bit stepped circular vignette: falloff outside the IR range
+        const step = 4;
+        ctx.fillStyle = 'rgba(2, 12, 6, 0.74)';
+        for (let py = vf.y; py < vf.y + vf.h; py += step) {
+          const sh = Math.min(step, vf.y + vf.h - py);
+          const dy = (py + sh / 2) - beam.cy;
+          const halfW = Math.round(Math.sqrt(Math.max(0, beam.r * beam.r - dy * dy)));
+          const leftEnd = clamp(beam.cx - halfW, vf.x, vf.x + vf.w);
+          const rightStart = clamp(beam.cx + halfW, vf.x, vf.x + vf.w);
+          if (leftEnd > vf.x) ctx.fillRect(vf.x, py, leftEnd - vf.x, sh);
+          if (vf.x + vf.w > rightStart) ctx.fillRect(rightStart, py, vf.x + vf.w - rightStart, sh);
+        }
+        // IR hot core
+        const coreX = Math.max(vf.x, beam.cx - 30);
+        const coreY = Math.max(vf.y, beam.cy - 30);
+        ctx.fillStyle = 'rgba(150, 255, 190, 0.06)';
+        ctx.fillRect(coreX, coreY, Math.min(60, vf.x + vf.w - coreX), Math.min(60, vf.y + vf.h - coreY));
+
+        // CRT scanlines, sensor grain and a slow roll bar
+        ctx.fillStyle = 'rgba(0, 20, 8, 0.22)';
+        for (let ly = vf.y; ly < vf.y + vf.h; ly += 3) ctx.fillRect(vf.x, ly, vf.w, 1);
+        for (let g = 0; g < 26; g++) {
+          ctx.fillStyle = Math.random() < 0.5 ? 'rgba(170, 255, 200, 0.35)' : 'rgba(0, 0, 0, 0.35)';
+          ctx.fillRect(vf.x + ((Math.random() * vf.w) | 0), vf.y + ((Math.random() * vf.h) | 0), 1 + ((Math.random() * 2) | 0), 1);
+        }
+        const rollTop = Math.max(vf.y, vf.y + ((time * 38) % (vf.h + 20)) - 10);
+        const rollBot = Math.min(vf.y + vf.h, vf.y + ((time * 38) % (vf.h + 20)) - 10 + 5);
+        if (rollBot > rollTop) {
+          ctx.fillStyle = 'rgba(170, 255, 200, 0.05)';
+          ctx.fillRect(vf.x, rollTop, vf.w, rollBot - rollTop);
+        }
+      } else {
+        // Battery dead: the screen dies into static (faint tint only so silhouettes / eyes / lightning stay readable)
+        ctx.fillStyle = 'rgba(4, 5, 8, 0.30)';
+        ctx.fillRect(vf.x, vf.y, vf.w, vf.h);
+        for (let g = 0; g < 40; g++) {
+          ctx.fillStyle = 'rgba(160, 170, 160, ' + (0.08 + Math.random() * 0.12).toFixed(2) + ')';
+          ctx.fillRect(vf.x + ((Math.random() * vf.w) | 0), vf.y + ((Math.random() * vf.h) | 0), 2, 1);
+        }
+        if (Math.floor(time * 2) % 2 === 0) {
+          text(ctx, '電量耗盡 BATTERY EMPTY', vf.x + vf.w / 2, vf.y + 14, PAL.dangerRed, 7, 'center');
+        }
+      }
+
+      // Out-of-focus optical blur haze inside the viewfinder when target is too far
+      if (beam.active && blur > 0.04) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 30, 18, ' + (blur * 0.30).toFixed(2) + ')';
+        ctx.fillRect(vf.x + 1, vf.y + 1, vf.w - 2, vf.h - 2);
+        const bandCount = Math.ceil(blur * 8);
+        ctx.fillStyle = 'rgba(125, 255, 166, ' + (blur * 0.10).toFixed(2) + ')';
+        for (let i = 0; i < bandCount; i++) {
+          const by = vf.y + 4 + ((i * 11 + Math.round(time * 24)) % (vf.h - 10));
+          ctx.fillRect(vf.x + 3, by, vf.w - 6, 2);
+        }
+        ctx.restore();
+      }
+
+      // Viewfinder border
+      ctx.strokeStyle = '#1f6b3a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(vf.x, vf.y, vf.w, vf.h);
+
+      // Camcorder HUD: blinking REC, synced HR BPM, flash-ready LED, battery, and optical focus status
+      if (Math.floor(time * 1.6) % 2 === 0) {
+        ctx.fillStyle = PAL.dangerRed;
+        ctx.fillRect(vf.x + 5, vf.y + 5, 4, 4);
+      }
+      text(ctx, 'REC', vf.x + 12, vf.y + 4, NV_GREEN, 6);
+      const vfBpm = computeHeartBpm(state);
+      const hrColor = vfBpm >= 125 ? PAL.dangerRed : (vfBpm >= 95 ? PAL.amberGlow : NV_GREEN);
+      text(ctx, 'HR ' + vfBpm, vf.x + vf.w - 13, vf.y + 4, hrColor, 6, 'right');
+      ctx.fillStyle = ready ? PAL.quartzGreen : PAL.dangerRed;
+      ctx.fillRect(vf.x + vf.w - 8, vf.y + 5, 3, 3);
+
+      const batLevel = Math.ceil(clamp(camera.battery !== undefined ? camera.battery : 1, 0, 1) * 4);
+      for (let b = 0; b < 4; b++) {
+        ctx.fillStyle = b < batLevel ? (batLevel === 1 ? PAL.dangerRed : NV_GREEN) : PAL.cockpitTrim;
+        ctx.fillRect(vf.x + 6 + b * 6, vf.y + vf.h - 6, 4, 3);
+      }
+    }
+
+    // Low-key directional sound ripples drawn ABOVE the camera body mask so non-headphone players
+    // can still perceive flanking off-screen sounds while aiming through the viewfinder
+    const cueDur = (state.cfg && state.cfg.audioCueDuration) || 0.45;
+    if ((cockpit.leftCueTimer || 0) > 0) {
+      const ratio = clamp(cockpit.leftCueTimer / cueDur, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = clamp(ratio * 0.55, 0.10, 0.55);
+      ctx.fillStyle = PAL.polaroidWhite;
+      ctx.fillRect(4, 78, 2, 36);
+      ctx.fillStyle = PAL.rainStreak;
+      ctx.fillRect(9, 84, 2, 24);
+      ctx.fillRect(14, 90, 2, 12);
+      ctx.restore();
+    }
+    if ((cockpit.rightCueTimer || 0) > 0) {
+      const ratio = clamp(cockpit.rightCueTimer / cueDur, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = clamp(ratio * 0.55, 0.10, 0.55);
+      ctx.fillStyle = PAL.polaroidWhite;
+      ctx.fillRect(W - 6, 78, 2, 36);
+      ctx.fillStyle = PAL.rainStreak;
+      ctx.fillRect(W - 11, 84, 2, 24);
+      ctx.fillRect(W - 16, 90, 2, 12);
+      ctx.restore();
+    }
+
+    if ((cockpit.shootHintTimer || 0) > 0 && !cockpit.vfActive) {
+      ctx.fillStyle = 'rgba(7, 8, 13, 0.88)';
+      ctx.fillRect(46, 151, W - 92, 15);
+      text(ctx, '請先按住 [SHIFT] 舉起相機！', W / 2, 155, PAL.amberGlow, 7, 'center');
+    }
+
+    // Glass Flash Reflection Glare (1s whiteout blindness)
+    if (camera.blindTimer > 0) {
+      const maxBlind = Math.max(0.01, state.cfg.blindTime);
+      ctx.save();
+      ctx.globalAlpha = clamp(camera.blindTimer / maxBlind, 0, 0.94);
+      ctx.fillStyle = PAL.polaroidWhite;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Polaroid Instant Photo Development Popup
+    if (camera.lastPhoto && camera.photoPopupTimer > 0) {
+      const p = camera.lastPhoto;
+      const px = W - 92;
+      const py = 24;
+      drawPolaroidCard(ctx, p, px, py, 84, 68);
+      const why = {
+        TOO_FAR: '太遠 — 等靠近再拍',
+        OFF_CENTER: '偏離中心 — 轉頭對準',
+        NO_LIGHT: '電量耗盡 — 無夜視',
+        NO_SUBJECT: '畫面內沒有目標',
+      }[p.reason];
+      if (p.grade !== 'EVIDENCE' && why) {
+        ctx.fillStyle = 'rgba(7, 8, 13, 0.85)';
+        ctx.fillRect(px - 8, py + 70, 100, 12);
+        text(ctx, why, px + 42, py + 72, PAL.amberGlow, 6, 'center');
+      }
+    }
+
+    // 2. Non-blocking Sanity Sensory Distortion (only in naked-eye view; camera lens stays clean)
+    const sanityGap = clamp(1 - (cockpit.sanity !== undefined ? cockpit.sanity : 1), 0, 1);
+    if (!cockpit.vfActive && cockpit.resolveTrait === 'TUNNEL') {
+      // Tunnel Vision: extreme fear narrows peripheral sight on both flanks without locking input
+      ctx.fillStyle = 'rgba(3, 4, 8, 0.84)';
+      ctx.fillRect(0, 18, 58, H - 18);
+      ctx.fillRect(W - 58, 18, 58, H - 18);
+      ctx.fillStyle = 'rgba(3, 4, 8, 0.45)';
+      ctx.fillRect(58, 18, 16, H - 18);
+      ctx.fillRect(W - 74, 18, 16, H - 18);
+    }
+    if (!cockpit.vfActive && sanityGap > 0.25) {
+      const ratio = clamp((sanityGap - 0.25) / 0.75, 0, 1);
+      const tearLines = Math.floor(2 + ratio * 16);
+      for (let i = 0; i < tearLines; i++) {
+        const sy = 18 + ((Math.round(time * 430) + i * 23) % (H - 28));
+        const isRed = (i + Math.round(time * 20)) % 3 === 0;
+        ctx.fillStyle = isRed
+          ? 'rgba(255, 34, 51, ' + (0.06 + ratio * 0.20).toFixed(2) + ')'
+          : 'rgba(207, 214, 222, ' + (0.04 + ratio * 0.14).toFixed(2) + ')';
+        const tearW = Math.round(W * (0.30 + ((i * 37) % 65) / 100));
+        const tearX = ((i * 53 + Math.round(time * 310)) % W);
+        ctx.fillRect(tearX, sy, tearW - W, 1);
+        ctx.fillRect(0, sy, tearW, 1);
+      }
+      if (cockpit.resolveState === 'AFFLICTED') {
+        ctx.fillStyle = 'rgba(28, 4, 10, 0.34)';
+        ctx.fillRect(0, 17, W, 14);
+        ctx.fillRect(0, H - 14, W, 14);
+      }
+    }
+
+    // 3. Post-Evidence Survival Escalation Banner ("撐到 05:00 AM")
+    const hasAlertBanner = Boolean(state.night && (state.night.postEvidenceBannerTimer || 0) > 0);
+    if (hasAlertBanner) {
+      ctx.fillStyle = 'rgba(7, 8, 13, 0.90)';
+      ctx.fillRect(24, 19, W - 48, 17);
+      ctx.strokeStyle = PAL.amberGlow;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(24, 19, W - 48, 17);
+      text(ctx, '★ 證據已收齊 — 怪物進入狂躁，撐到 05:00 AM！', W / 2, 24, PAL.amberGlow, 7, 'center');
+    }
+
+    // 4. Non-verbal Panic Breakdown Shock Pulse (visual/sensory onset only — never displays symptom names or effects)
+    if ((cockpit.resolveFreezeTimer || 0) > 0 && cockpit.resolveState === 'AFFLICTED') {
+      const pulseAlpha = clamp((cockpit.resolveFreezeTimer / 0.6) * 0.42, 0.08, 0.42);
+      ctx.fillStyle = 'rgba(150, 12, 24, ' + pulseAlpha.toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, 16);
+      ctx.fillRect(0, H - 16, W, 16);
+      ctx.fillRect(0, 16, 14, H - 32);
+      ctx.fillRect(W - 14, 16, 14, H - 32);
+    }
+  }
+
+  function drawOverlayScreens(ctx, state) {
+    if (state.phase === 'TITLE') {
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = PAL.amberDim;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+
+      text(ctx, '16-BIT 瞭望塔生存恐怖', W / 2, 24, PAL.amberDim, 8, 'center');
+      text(ctx, 'EVIDENCE 1989', W / 2, 42, PAL.amberGlow, 18, 'center');
+      text(ctx, 'BLACK RAIN 黑雨證據', W / 2, 64, PAL.eyeRed, 11, 'center');
+
+      text(ctx, '肉眼正視可凍結牠 —— 但唯有相機夜視看得見距離與真假', W / 2, 90, PAL.polaroidWhite, 7, 'center');
+      text(ctx, '主動轉頭掃視三窗與窗台（電量心律／時鐘／底片）', W / 2, 104, PAL.amberGlow, 7, 'center');
+      text(ctx, '直盯過久將引發精神崩潰，拍到證據或閃光擊退可平復', W / 2, 118, PAL.eyeGlow, 7, 'center');
+
+      text(ctx, '[A / D] 轉頭掃視　　[按住 SHIFT] 舉起相機（唯一夜視光）', W / 2, 138, PAL.rainStreak, 7, 'center');
+      text(ctx, '[SPACE / 左鍵] 閃光快門／無片試閃逼退（共用電池）', W / 2, 152, PAL.rainStreak, 7, 'center');
+      text(ctx, '按 [SPACE] 或點擊畫面開始調查', W / 2, 205, PAL.quartzGreen, 9, 'center');
+      return true;
+    }
+
+    if (state.phase === 'NIGHT_INTRO') {
+      const reqEv = state.night.requiredEvidence || (state.night.number >= 2 ? 3 : 2);
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(0, 0, W, H);
+      text(ctx, state.night.title || ('第 ' + state.night.number + ' 夜'), W / 2, 74, PAL.amberGlow, 12, 'center');
+      text(ctx, state.night.subtitle || '', W / 2, 102, PAL.polaroidWhite, 8, 'center');
+      text(ctx, '拍下 ' + reqEv + ' 張清晰證據（共 4 張底片），並撐到 05:00 AM', W / 2, 130, PAL.rainStreak, 8, 'center');
+      text(ctx, '按 [SPACE] 睜開雙眼', W / 2, 172, PAL.quartzGreen, 9, 'center');
+      return true;
+    }
+
+    if (state.phase === 'NIGHT_SUMMARY') {
+      const reqEv = state.night.requiredEvidence || (state.night.number >= 2 ? 3 : 2);
+      const unlocked = (state.overlayLockTimer || 0) <= 0;
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(0, 0, W, H);
+      const nightPhotos = state.camera.allPhotos.filter((p) => p.night === state.night.number);
+      const bestNightPhoto = nightPhotos.reduce((best, cur) => (!best || cur.score > best.score ? cur : best), null);
+      text(ctx, '05:00 AM — 黎明降臨', W / 2, 26, PAL.quartzGreen, 11, 'center');
+      text(ctx, '第 ' + state.night.number + ' 夜證據已確保', W / 2, 46, PAL.amberGlow, 8, 'center');
+
+      drawPolaroidCard(ctx, bestNightPhoto, Math.round(W / 2 - 42), 68, 84, 68);
+
+      text(ctx, '清晰特寫證據：' + state.night.evidenceCount + '/' + reqEv, W / 2, 148, PAL.polaroidWhite, 8, 'center');
+      text(ctx, '按 [SPACE] 進入下一夜', W / 2, 192, unlocked ? PAL.amberGlow : PAL.cockpitTrim, 9, 'center');
+      return true;
+    }
+
+    if (state.phase === 'GAME_OVER') {
+      const unlocked = (state.overlayLockTimer || 0) <= 0;
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(0, 0, W, H);
+      if (state.endReason === 'BREACH') {
+        ctx.fillStyle = PAL.eyeRed;
+        ctx.fillRect(108, 72, 28, 18);
+        ctx.fillRect(184, 72, 28, 18);
+        text(ctx, '觀測窗碎裂 (' + (state.breachDir || 'CABIN') + ')', W / 2, 124, PAL.dangerRed, 12, 'center');
+        text(ctx, '牠撞破了瞭望塔玻璃——舉相機辨識距離並用閃光逼退！', W / 2, 148, PAL.polaroidWhite, 8, 'center');
+      } else {
+        const reqEv = state.night.requiredEvidence || (state.night.number >= 2 ? 3 : 2);
+        const isFilmOut = state.endReason === 'OUT_OF_FILM';
+        const titleStr = isFilmOut ? '底片耗盡 — 證據不足' : '05:00 AM — 證據不足';
+        const subStr = isFilmOut
+          ? '剩餘底片已不足以拍齊今晚所需的清晰證據。'
+          : '天亮之前未能拍下足夠數量的清晰證據。';
+        text(ctx, titleStr, W / 2, 20, PAL.dangerRed, 11, 'center');
+        text(ctx, subStr, W / 2, 38, PAL.polaroidWhite, 7, 'center');
+
+        const lastPhoto = state.camera && state.camera.lastPhoto;
+        if (lastPhoto) {
+          drawPolaroidCard(ctx, lastPhoto, Math.round(W / 2 - 42), 54, 84, 68);
+          let reasonLine = '今晚拍得 ' + state.night.evidenceCount + '/' + reqEv + ' 張清晰證據';
+          if (lastPhoto.reason === 'TOO_FAR') reasonLine = '最後一拍：距離太遠（尚未對焦清晰）';
+          else if (lastPhoto.reason === 'OFF_CENTER') reasonLine = '最後一拍：偏離中心（請轉頭置中目標）';
+          else if (lastPhoto.reason === 'NO_LIGHT') reasonLine = '最後一拍：電量耗盡（紅外線夜視已關閉）';
+          else if (lastPhoto.reason === 'NO_SUBJECT') reasonLine = '最後一拍：觀景窗內沒有目標';
+          text(ctx, reasonLine, W / 2, 134, PAL.amberGlow, 7, 'center');
+          text(ctx, '證據進度：' + state.night.evidenceCount + '/' + reqEv, W / 2, 150, PAL.polaroidWhite, 7, 'center');
+        } else {
+          text(ctx, '今晚沒有拍下任何照片。', W / 2, 102, PAL.amberDim, 8, 'center');
+          text(ctx, '證據進度：' + state.night.evidenceCount + '/' + reqEv, W / 2, 124, PAL.polaroidWhite, 7, 'center');
+        }
+      }
+      text(ctx, '按 [SPACE] 重新挑戰', W / 2, 194, unlocked ? PAL.amberGlow : PAL.cockpitTrim, 9, 'center');
+      return true;
+    }
+
+    if (state.phase === 'VICTORY') {
+      const unlocked = (state.overlayLockTimer || 0) <= 0;
+      ctx.fillStyle = PAL.voidBlack;
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = PAL.quartzGreen;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+
+      const bestPhoto = state.camera.allPhotos.reduce((best, cur) => (!best || cur.score > best.score ? cur : best), null);
+      const totalScore = state.camera.allPhotos.reduce((acc, cur) => acc + (cur.score || 0), 0);
+
+      text(ctx, 'THE EYE WEEKLY — 頭版獨家報導！', W / 2, 22, PAL.amberGlow, 10, 'center');
+      text(ctx, '成功撐過奧勒岡黑雨三夜', W / 2, 40, PAL.quartzGreen, 9, 'center');
+
+      drawPolaroidCard(ctx, bestPhoto, Math.round(W / 2 - 42), 58, 84, 68);
+
+      text(ctx, '你的照片向世界證實了牠的存在（總分 ' + totalScore + ' PTS）', W / 2, 142, PAL.polaroidWhite, 7, 'center');
+      text(ctx, '按 [SPACE] 再次遊玩', W / 2, 194, unlocked ? PAL.amberGlow : PAL.cockpitTrim, 9, 'center');
+      return true;
+    }
+
+    return false;
+  }
+
+  function draw(ctx, state) {
+    if (!ctx || !state) return;
+    if (ctx.canvas && ctx.canvas.width && typeof ctx.setTransform === 'function') {
+      const scaleX = ctx.canvas.width / W;
+      const scaleY = (ctx.canvas.height || W) / H;
+      ctx.imageSmoothingEnabled = false;
+      const shake = (state.phase === 'PLAYING' && state.cockpit && state.cockpit.shakeTimer > 0)
+        ? state.cockpit.shakeTimer
+        : 0;
+      if (shake > 0) {
+        const t = state.night ? state.night.timeElapsed : 0;
+        const sx = Math.round(Math.sin(t * 95) * shake * 14 * scaleX);
+        const sy = Math.round(Math.cos(t * 73) * shake * 10 * scaleY);
+        ctx.setTransform(scaleX, 0, 0, scaleY, sx, sy);
+      } else {
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      }
+    }
+    if (drawOverlayScreens(ctx, state)) return;
+
+    drawExteriorLayers(ctx, state);
+    drawWindowGlassLayer(ctx, state);
+    drawCockpitInterior(ctx, state);
+    drawViewfinderAndPhoto(ctx, state);
+
+    if (state.paused) {
+      ctx.fillStyle = 'rgba(7, 8, 13, 0.82)';
+      ctx.fillRect(54, 78, W - 108, 84);
+      ctx.strokeStyle = PAL.amberDim;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(54, 78, W - 108, 84);
+      text(ctx, '已暫停 PAUSED', W / 2, 96, PAL.amberGlow, 13, 'center');
+      text(ctx, '按 [P] 或 [ESC] 繼續遊戲', W / 2, 126, PAL.polaroidWhite, 8, 'center');
+    }
+  }
+
+  const API = { PAL, draw };
+  root.Evidence16BitRender = API;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = API;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* EVIDENCE 1989: BLACK RAIN — Pure 16-bit Stereo Spatial Audio & Psychological Horror Music Synthesizer (Web Audio API). */
+(function (root) {
+  'use strict';
+
+  let ac = null;
+  let master = null;
+  let masterVolume = 0.48;
+  let dreadNodes = null;
+  let musicNodes = null;
+
+  // Procedural Horror Music Sequencer & State Tracker
+  const musicState = {
+    noteTimer: 0.4,
+    pulseTimer: 0.25,
+    scrapeTimer: 3.8,
+    stepIdx: 0,
+    pulseIdx: 0,
+    lastPhase: null,
+    wasLightning: false,
+    creatureMem: {}, // id -> { wasGazed, lastPose, stingerCooldown }
+  };
+
+  // D Locrian / Phrygian Dominant Horror Scale (rife with minor 2nds & tritones)
+  const HORROR_MELODY_HZ = [
+    293.66, // D4
+    311.13, // Eb4 (minor 2nd!)
+    415.30, // Ab4 (tritone!)
+    349.23, // F4
+    293.66, // D4
+    277.18, // Db4 (leading tone abyss)
+    311.13, // Eb4
+    466.16, // Bb4
+    415.30, // Ab4 (tritone)
+    587.33, // D5
+    554.37, // Db5
+    622.25, // Eb5
+  ];
+
+  // Low Carpenter/Clock-Tower Stalking Bass Ostinato (Hz)
+  const THRILLER_BASS_HZ = [
+    73.42,  // D2
+    73.42,  // D2
+    77.78,  // Eb2 (minor 2nd)
+    73.42,  // D2
+    51.91,  // Ab1 (tritone drop)
+    73.42,  // D2
+    69.30,  // Db2
+    77.78,  // Eb2
+  ];
+
+  function setParam(param, val, now, timeConstant) {
+    if (!param) return;
+    if (typeof param.setTargetAtTime === 'function') {
+      param.setTargetAtTime(val, now, timeConstant || 0.08);
+    } else if (typeof param.setValueAtTime === 'function') {
+      param.setValueAtTime(val, now);
+    } else {
+      param.value = val;
+    }
+  }
+
+  function init() {
+    if (ac) {
+      if (ac.state === 'suspended' && typeof ac.resume === 'function') ac.resume();
+      return;
+    }
+    const AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    master = ac.createGain();
+    master.gain.value = masterVolume;
+
+    // Gentle analog limiter/compressor to prevent clipping during intense jump-scares
+    if (typeof ac.createDynamicsCompressor === 'function') {
+      try {
+        const comp = ac.createDynamicsCompressor();
+        if (comp.threshold) comp.threshold.value = -10;
+        if (comp.knee) comp.knee.value = 12;
+        if (comp.ratio) comp.ratio.value = 6;
+        if (comp.attack) comp.attack.value = 0.004;
+        if (comp.release) comp.release.value = 0.18;
+        master.connect(comp);
+        comp.connect(ac.destination);
+      } catch (e) {
+        master.connect(ac.destination);
+      }
+    } else {
+      master.connect(ac.destination);
+    }
+  }
+
+  function ensureDreadNodes() {
+    if (!ac || !master || dreadNodes) return;
+    const subOsc = ac.createOscillator();
+    const tritoneOsc = ac.createOscillator();
+    const shriekOsc = ac.createOscillator();
+    const ringOsc = ac.createOscillator();
+    const ringOsc2 = ac.createOscillator();
+    const tremorLfo = ac.createOscillator();
+    const tremorGain = ac.createGain();
+    const lowFilter = ac.createBiquadFilter();
+    const subGain = ac.createGain();
+    const shriekGain = ac.createGain();
+    const ringGain = ac.createGain();
+
+    subOsc.type = 'sine';
+    subOsc.frequency.value = 44;
+
+    tritoneOsc.type = 'triangle';
+    tritoneOsc.frequency.value = 110;
+
+    // Dark minor-2nd undertone that creeps in gently as you stare too long (never shrill)
+    shriekOsc.type = 'triangle';
+    shriekOsc.frequency.value = 146.83;
+
+    // Slow, unsettling dread-shudder LFO (2.5-5.5Hz, avoids harsh buzz)
+    tremorLfo.type = 'sine';
+    tremorLfo.frequency.value = 3.2;
+    tremorGain.gain.value = 0;
+
+    lowFilter.type = 'lowpass';
+    lowFilter.frequency.value = 180;
+
+    // Warm, muffled skull-pressure binaural pair (low-mid beating hum routed through lowFilter)
+    ringOsc.type = 'sine';
+    ringOsc.frequency.value = 196;
+    ringOsc2.type = 'sine';
+    ringOsc2.frequency.value = 199.5;
+
+    subGain.gain.value = 0;
+    shriekGain.gain.value = 0;
+    ringGain.gain.value = 0;
+
+    if (tritoneOsc.frequency && typeof tremorGain.connect === 'function') {
+      try {
+        tremorLfo.connect(tremorGain);
+        tremorGain.connect(tritoneOsc.frequency);
+        tremorGain.connect(shriekOsc.frequency);
+      } catch (e) { /* fallback for mock nodes */ }
+    }
+
+    subOsc.connect(subGain);
+    tritoneOsc.connect(lowFilter);
+    shriekOsc.connect(shriekGain);
+    shriekGain.connect(lowFilter);
+    ringOsc.connect(ringGain);
+    ringOsc2.connect(ringGain);
+    ringGain.connect(lowFilter);
+    lowFilter.connect(subGain);
+
+    subGain.connect(master);
+
+    subOsc.start();
+    tritoneOsc.start();
+    shriekOsc.start();
+    tremorLfo.start();
+    ringOsc.start();
+    ringOsc2.start();
+
+    dreadNodes = {
+      subOsc,
+      tritoneOsc,
+      shriekOsc,
+      ringOsc,
+      ringOsc2,
+      tremorLfo,
+      tremorGain,
+      lowFilter,
+      subGain,
+      shriekGain,
+      ringGain,
+    };
+  }
+
+  function ensureMusicNodes() {
+    if (!ac || !master || musicNodes) return;
+    const abyssOsc = ac.createOscillator();
+    const fifthAbyssOsc = ac.createOscillator();
+    const darkPadOsc1 = ac.createOscillator();
+    const darkPadOsc2 = ac.createOscillator();
+    const wobbleLfo = ac.createOscillator();
+    const wobbleGain = ac.createGain();
+    const padFilter = ac.createBiquadFilter();
+    const abyssGain = ac.createGain();
+    const padGain = ac.createGain();
+
+    // Deep 36.7Hz (D1) + 51.9Hz (Ab1 tritone) sub-abyssal foundation
+    abyssOsc.type = 'triangle';
+    abyssOsc.frequency.value = 36.71;
+    fifthAbyssOsc.type = 'sine';
+    fifthAbyssOsc.frequency.value = 51.91;
+
+    // Claustrophobic minor-second dark synth pad (D3 146.8Hz vs Eb3 155.6Hz)
+    darkPadOsc1.type = 'sawtooth';
+    darkPadOsc1.frequency.value = 73.42;
+    darkPadOsc2.type = 'sawtooth';
+    darkPadOsc2.frequency.value = 77.78;
+
+    // Tape-warble LFO (1989 VHS pitch sickness)
+    wobbleLfo.type = 'sine';
+    wobbleLfo.frequency.value = 0.28;
+    wobbleGain.gain.value = 1.6;
+
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 195;
+
+    abyssGain.gain.value = 0;
+    padGain.gain.value = 0;
+
+    try {
+      wobbleLfo.connect(wobbleGain);
+      wobbleGain.connect(darkPadOsc1.frequency);
+      wobbleGain.connect(darkPadOsc2.frequency);
+    } catch (e) { /* fallback for mock nodes */ }
+
+    abyssOsc.connect(abyssGain);
+    fifthAbyssOsc.connect(abyssGain);
+    darkPadOsc1.connect(padFilter);
+    darkPadOsc2.connect(padFilter);
+    padFilter.connect(padGain);
+
+    abyssGain.connect(master);
+    padGain.connect(master);
+
+    abyssOsc.start();
+    fifthAbyssOsc.start();
+    darkPadOsc1.start();
+    darkPadOsc2.start();
+    wobbleLfo.start();
+
+    musicNodes = {
+      abyssOsc,
+      fifthAbyssOsc,
+      darkPadOsc1,
+      darkPadOsc2,
+      wobbleLfo,
+      wobbleGain,
+      padFilter,
+      abyssGain,
+      padGain,
+    };
+  }
+
+  // Continuous muffled skull-pressure dread drone (deep lowpass-filtered tension, zero piercing whine)
+  function updateStareDread(dreadLevel, eyeStrain) {
+    if (!ac) return;
+    ensureDreadNodes();
+    if (!dreadNodes) return;
+
+    const d = Math.max(0, Math.min(1, dreadLevel || 0));
+    const s = Math.max(0, Math.min(1, eyeStrain || 0));
+    const now = ac.currentTime;
+
+    const targetSub = d > 0.04 ? (0.05 + d * d * 0.28) : 0;
+    const targetShriek = s > 0.30 ? ((s - 0.30) * 0.14) : 0;
+    const targetRing = d > 0.14 ? ((d - 0.14) * 0.06 + s * 0.05) : 0;
+
+    setParam(dreadNodes.subGain.gain, targetSub, now, 0.06);
+    setParam(dreadNodes.shriekGain.gain, targetShriek, now, 0.06);
+    setParam(dreadNodes.ringGain.gain, targetRing, now, 0.06);
+
+    setParam(dreadNodes.subOsc.frequency, 40 + d * 16, now, 0.08);
+    // Slow oppressive pitch sag & muffled low-mid binaural beating (<= 240Hz)
+    setParam(dreadNodes.tritoneOsc.frequency, 110 - s * 14, now, 0.08);
+    setParam(dreadNodes.shriekOsc.frequency, 146.83 + s * 16, now, 0.08);
+    setParam(dreadNodes.tremorLfo.frequency, 2.5 + s * 3.0, now, 0.08);
+    setParam(dreadNodes.tremorGain.gain, d * 2.2 + s * s * 4.5, now, 0.08);
+    setParam(dreadNodes.lowFilter.frequency, 140 + d * 110 + s * 90, now, 0.08);
+    setParam(dreadNodes.ringOsc.frequency, 192 + s * 28, now, 0.08);
+    setParam(dreadNodes.ringOsc2.frequency, 195.2 + s * 30, now, 0.08);
+  }
+
+  function connectWithPan(node, panVal) {
+    if (!ac || !master) return;
+    if (typeof ac.createStereoPanner === 'function') {
+      const panner = ac.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, panVal || 0)), ac.currentTime);
+      node.connect(panner);
+      panner.connect(master);
+    } else {
+      node.connect(master);
+    }
+  }
+
+  function toneStereo(type, f0, f1, dur, vol, pan, delay) {
+    if (!ac) return;
+    const t = ac.currentTime + (delay || 0);
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    connectWithPan(gain, pan);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function noiseStereo(dur, vol, filterType, freq, pan, delay) {
+    if (!ac) return;
+    const t = ac.currentTime + (delay || 0);
+    const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ac.createBiquadFilter();
+    filter.type = filterType || 'bandpass';
+    filter.frequency.setValueAtTime(freq || 800, t);
+
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    connectWithPan(gain, pan);
+    src.start(t);
+  }
+
+  // Haunted 1989 detuned music-box / warped VHS synth note with stereo ghost echo
+  function playHauntedMusicBoxNote(freq, tension, pan) {
+    if (!ac) return;
+    const vol = 0.055 + tension * 0.05;
+    const dur = 0.65 + (1 - tension) * 0.45;
+    const detuneSag = 0.992 - tension * 0.006; // Sickening microtonal flat sag
+    // Primary cold bell
+    toneStereo('triangle', freq, freq * 0.997, dur, vol, pan, 0);
+    // Warped detuned shadow voice
+    toneStereo('sine', freq * 1.007, freq * detuneSag, dur * 1.1, vol * 0.72, -pan * 0.7, 0.03);
+    // Ghostly tape-delay echo on opposite side
+    toneStereo('sine', freq * 0.995, freq * 0.988, dur * 0.9, vol * 0.36, -pan, 0.28);
+    // High tension adds a sinister tritone or minor-second overtone ping
+    if (tension > 0.48) {
+      const interval = tension > 0.75 ? 1.05946 : 1.4142; // minor 2nd or tritone
+      toneStereo('sawtooth', freq * interval, freq * interval * 0.98, 0.32, vol * 0.32, pan * 0.5, 0.08);
+    }
+  }
+
+  // John Carpenter / Clock Tower style dark analog stalking bass ostinato pulse
+  function playThrillerBassPulse(freq, tension, vfActive) {
+    if (!ac) return;
+    const v = 0.09 + tension * 0.14 + (vfActive ? 0.05 : 0);
+    const dur = Math.max(0.12, 0.28 - tension * 0.10);
+    toneStereo('sawtooth', freq * 1.02, freq, dur, v * 0.55, 0, 0);
+    toneStereo('triangle', freq * 0.5, freq * 0.49, dur * 1.15, v * 0.85, 0, 0);
+    if (tension > 0.65 || vfActive) {
+      // Metallic industrial tick on top of the bass pulse when in acute danger
+      noiseStereo(0.035, v * 0.35, 'bandpass', 1650 + tension * 900, (Math.random() - 0.5) * 0.7, 0);
+    }
+  }
+
+  // Eerie waterphone / bowed metal / Psycho string scrape in the dark woods
+  function playWaterphoneScrape(pan, tension) {
+    if (!ac) return;
+    const baseF = 920 + Math.random() * 1100;
+    const endF = baseF * (Math.random() < 0.5 ? 1.38 : 0.72);
+    const dur = 0.55 + Math.random() * 0.55;
+    const v = 0.04 + tension * 0.075;
+    toneStereo('sawtooth', baseF, endF, dur, v * 0.65, pan, 0);
+    toneStereo('sine', baseF * 1.06, endF * 0.97, dur * 1.1, v * 0.8, -pan * 0.6, 0.04);
+    noiseStereo(dur * 0.8, v * 0.45, 'bandpass', baseF, pan, 0.02);
+  }
+
+  // Sudden horror jump-stinger when locking eyes with a close or coiled creature!
+  function gazeDiscoveryStinger(pan, near, pose) {
+    if (!ac) return;
+    const v = 0.22 + 0.45 * Math.max(0, Math.min(1, near || 0.5));
+    // Sub-bass heart-drop boom
+    toneStereo('sine', 110, 28, 0.48, v * 0.95, 0, 0);
+    // Piercing Psycho/Silent-Hill dissonant minor-second shriek cluster
+    toneStereo('sawtooth', 587.33, 554.37, 0.36, v * 0.42, pan, 0);
+    toneStereo('sawtooth', 622.25, 659.25, 0.38, v * 0.42, -pan * 0.6, 0.015);
+    if (pose === 'LUNGE' || near > 0.65) {
+      toneStereo('sawtooth', 1174.66, 1108.73, 0.28, v * 0.38, pan, 0.01);
+      noiseStereo(0.24, v * 0.5, 'highpass', 1900, pan, 0);
+    }
+  }
+
+  // Distant rolling storm thunder & sub-bass dread when lightning flashes
+  function thunderRumble() {
+    if (!ac) return;
+    noiseStereo(0.95, 0.28, 'lowpass', 220, -0.35, 0.05);
+    noiseStereo(1.25, 0.22, 'lowpass', 145, 0.35, 0.22);
+    toneStereo('triangle', 58, 24, 0.9, 0.32, 0, 0.08);
+  }
+
+  // Crushing doom horn & broken music-box dirge on Game Over
+  function gameOverDoomStinger() {
+    if (!ac) return;
+    toneStereo('sawtooth', 73.42, 36.71, 1.4, 0.48, 0, 0);
+    toneStereo('sawtooth', 77.78, 38.89, 1.45, 0.42, -0.3, 0.02);
+    toneStereo('sawtooth', 103.83, 51.91, 1.5, 0.38, 0.3, 0.04);
+    noiseStereo(0.8, 0.35, 'lowpass', 320, 0, 0);
+  }
+
+  // Head-relative stereo position: sounds slide toward the centre as you turn to face them
+  function headPan(state, c) {
+    const Cc = root.Evidence16BitCore;
+    if (Cc && Cc.headRelativePan && state.cockpit) return Cc.headRelativePan(c, state.cockpit.panX);
+    return 0;
+  }
+
+  // Dynamic, state-reactive 16-bit survival horror soundtrack & stinger director
+  function updateMusic(state, dt) {
+    if (!ac || !state) return;
+    ensureMusicNodes();
+    if (!musicNodes) return;
+
+    const stepDt = Math.max(0.001, Math.min(0.1, dt || 0.016));
+    const now = ac.currentTime;
+    const phase = state.phase || 'TITLE';
+    const cockpit = state.cockpit || {};
+    const nightNum = (state.night && state.night.number) || 1;
+
+    // 1. Phase transition stingers
+    if (musicState.lastPhase !== phase) {
+      if (phase === 'GAME_OVER') {
+        gameOverDoomStinger();
+      } else if (phase === 'PLAYING') {
+        musicState.creatureMem = {};
+      }
+      musicState.lastPhase = phase;
+    }
+
+    // 2. Victory / Summary / Paused calm down the oppressive horror drone
+    if (phase === 'VICTORY' || phase === 'NIGHT_SUMMARY' || state.paused) {
+      setParam(musicNodes.abyssGain.gain, 0.03, now, 0.2);
+      setParam(musicNodes.padGain.gain, 0.015, now, 0.2);
+      return;
+    }
+
+    // 3. Title & Night Intro: Eerie 1989 VHS dark ambient & haunted music box
+    if (phase === 'TITLE' || phase === 'NIGHT_INTRO' || phase === 'GAME_OVER') {
+      const introIntensity = phase === 'NIGHT_INTRO' ? 0.42 : (phase === 'GAME_OVER' ? 0.55 : 0.30);
+      setParam(musicNodes.abyssGain.gain, 0.14 + introIntensity * 0.12, now, 0.15);
+      setParam(musicNodes.padGain.gain, 0.06 + introIntensity * 0.06, now, 0.15);
+      setParam(musicNodes.padFilter.frequency, 150 + introIntensity * 140, now, 0.15);
+      setParam(musicNodes.wobbleLfo.frequency, 0.32 + introIntensity * 0.4, now, 0.15);
+      setParam(musicNodes.wobbleGain.gain, 2.2 + introIntensity * 2.5, now, 0.15);
+
+      musicState.noteTimer -= stepDt;
+      if (musicState.noteTimer <= 0) {
+        const hz = HORROR_MELODY_HZ[musicState.stepIdx % HORROR_MELODY_HZ.length];
+        musicState.stepIdx = (musicState.stepIdx + 1) % HORROR_MELODY_HZ.length;
+        const pan = ((musicState.stepIdx % 3) - 1) * 0.55;
+        playHauntedMusicBoxNote(hz * (phase === 'GAME_OVER' ? 0.5 : 1), introIntensity, pan);
+        musicState.noteTimer = phase === 'NIGHT_INTRO' ? 0.62 : 0.92;
+      }
+      return;
+    }
+
+    // 4. PLAYING PHASE: Calculate real-time survival-horror tension (0.0 -> 1.0)
+    const creatures = state.creatures || [];
+    let minDist = 1.0;
+    let hasCoil = false;
+    let hasLunge = false;
+    let closestPan = 0;
+
+    for (let i = 0; i < creatures.length; i++) {
+      const c = creatures[i];
+      const pan = headPan(state, c);
+      if (c.dist < minDist) {
+        minDist = c.dist;
+        closestPan = pan;
+      }
+      if (c.pose === 'COIL') hasCoil = true;
+      if (c.pose === 'LUNGE') hasLunge = true;
+
+      // Track sudden gaze discovery & pose escalation stingers per creature
+      const mem = musicState.creatureMem[c.id] || {
+        wasGazed: false,
+        lastPose: c.pose || 'WAIT',
+        stingerCooldown: 0,
+      };
+      mem.stingerCooldown = Math.max(0, mem.stingerCooldown - stepDt);
+      const isGazedNow = c.state === 'FROZEN';
+
+      if (isGazedNow && !mem.wasGazed && mem.stingerCooldown <= 0) {
+        // Player just turned their head and locked eyes with the creature!
+        if (c.dist <= 0.58 || c.pose === 'COIL' || c.pose === 'LUNGE') {
+          gazeDiscoveryStinger(pan, 1 - c.dist, c.pose);
+          mem.stingerCooldown = 3.2;
+        }
+      } else if (c.pose === 'LUNGE' && mem.lastPose !== 'LUNGE' && mem.stingerCooldown <= 0) {
+        // Creature just entered point-blank LUNGE pose!
+        playWaterphoneScrape(pan, 0.95);
+        mem.stingerCooldown = 2.5;
+      }
+
+      mem.wasGazed = isGazedNow;
+      mem.lastPose = c.pose;
+      musicState.creatureMem[c.id] = mem;
+    }
+
+    // Lightning flash thunder rumble
+    const flashActive = (cockpit.lightningFlash || 0) > 0.20;
+    if (flashActive && !musicState.wasLightning) {
+      thunderRumble();
+    }
+    musicState.wasLightning = flashActive;
+
+    const prox = Math.max(0, Math.min(1, 1 - minDist));
+    const vfBoost = cockpit.vfActive ? 0.22 : 0; // Covering naked eyes with camera = extreme vulnerability!
+    const poseBoost = hasLunge ? 0.32 : (hasCoil ? 0.16 : 0);
+    const dreadBoost = (cockpit.stareDread || 0) * 0.25 + (cockpit.sanity !== undefined ? (1 - cockpit.sanity) * 0.20 : 0);
+    const nightBoost = (nightNum - 1) * 0.08;
+    const tension = Math.max(0.08, Math.min(1.0, prox * 0.68 + vfBoost + poseBoost + dreadBoost + nightBoost));
+
+    // Modulate continuous dark ambient abyssal drone & minor-second pad
+    const targetAbyss = 0.14 + tension * 0.24;
+    const targetPad = 0.05 + tension * tension * 0.16;
+    setParam(musicNodes.abyssGain.gain, targetAbyss, now, 0.08);
+    setParam(musicNodes.padGain.gain, targetPad, now, 0.08);
+
+    // Subtle upward creep of the abyssal tritone + widening minor-second dissonance as IT gets closer
+    setParam(musicNodes.abyssOsc.frequency, 36.71 + tension * 4.2, now, 0.1);
+    setParam(musicNodes.fifthAbyssOsc.frequency, 51.91 - tension * 2.8, now, 0.1);
+    setParam(musicNodes.darkPadOsc1.frequency, 73.42 + (cockpit.vfActive ? 3.5 : 0), now, 0.1);
+    setParam(musicNodes.darkPadOsc2.frequency, 77.78 + tension * 5.2, now, 0.1);
+    setParam(musicNodes.padFilter.frequency, 140 + tension * 620, now, 0.08);
+    setParam(musicNodes.wobbleLfo.frequency, 0.25 + tension * 3.4, now, 0.1);
+    setParam(musicNodes.wobbleGain.gain, 1.4 + tension * 6.5, now, 0.1);
+
+    // 5. Sequencer Layer A: Haunted Music Box / Cold Horror Bell Motif
+    musicState.noteTimer -= stepDt;
+    if (musicState.noteTimer <= 0) {
+      const idx = musicState.stepIdx % HORROR_MELODY_HZ.length;
+      musicState.stepIdx += 1;
+      let hz = HORROR_MELODY_HZ[idx];
+      // Shift octave up in extreme danger for piercing panic
+      if (tension > 0.78 && idx % 2 === 1) hz *= 2;
+      const notePan = closestPan !== 0 ? closestPan * 0.65 : ((idx % 3) - 1) * 0.6;
+      playHauntedMusicBoxNote(hz, tension, notePan);
+      musicState.noteTimer = Math.max(0.28, 1.35 - tension * 0.92 + (Math.random() - 0.5) * 0.18);
+    }
+
+    // 6. Sequencer Layer B: Thriller Stalking Bass Ostinato (activates when creature approaches or camera is raised)
+    if (tension > 0.28 || cockpit.vfActive) {
+      musicState.pulseTimer -= stepDt;
+      if (musicState.pulseTimer <= 0) {
+        const bHz = THRILLER_BASS_HZ[musicState.pulseIdx % THRILLER_BASS_HZ.length];
+        musicState.pulseIdx += 1;
+        playThrillerBassPulse(bHz, tension, cockpit.vfActive);
+        // Accelerates from 0.46s down to frantic 16th-note 0.14s pulse at point-blank range!
+        musicState.pulseTimer = Math.max(0.14, 0.48 - tension * 0.32);
+      }
+    }
+
+    // 7. Sequencer Layer C: Eerie Bowed Metal / Waterphone Scrapes in the Forest
+    musicState.scrapeTimer -= stepDt;
+    if (musicState.scrapeTimer <= 0) {
+      if (tension > 0.22) {
+        const scrapePan = closestPan !== 0 ? closestPan : (Math.random() < 0.5 ? -0.8 : 0.8);
+        playWaterphoneScrape(scrapePan, tension);
+      }
+      musicState.scrapeTimer = Math.max(1.8, 5.8 - tension * 3.6 + Math.random() * 1.5);
+    }
+  }
+
+  function switchClick() {
+    toneStereo('square', 780, 290, 0.028, 0.18, 0, 0);
+  }
+
+  function footstepStereo(pan, near) {
+    const n = near || 0.3;
+    const v = 0.22 + 0.42 * n;
+    // Heavy wet mud squelch + ominous sub-thud
+    noiseStereo(0.13, v, 'lowpass', 320 + n * 180, pan, 0);
+    toneStereo('sine', 92, 36, 0.12, v * 0.9, pan, 0.015);
+    if (n > 0.55) {
+      // Faint dragging claw/bone scrape on close footsteps
+      noiseStereo(0.07, v * 0.4, 'bandpass', 1450, pan, 0.05);
+    }
+  }
+
+  function metalScratchStereo(pan, near) {
+    const n = near || 0.5;
+    const v = 0.26 + 0.42 * n;
+    // Agonizing fingernails/claws screeching down wet car metal & glass
+    toneStereo('sawtooth', 1480, 2850, 0.22, v * 0.55, pan, 0);
+    toneStereo('sawtooth', 1560, 2710, 0.24, v * 0.48, pan, 0.02);
+    noiseStereo(0.24, v * 0.65, 'highpass', 1850, pan, 0.01);
+    toneStereo('sine', 98, 44, 0.16, v * 0.5, pan, 0);
+  }
+
+  function shutterBlast() {
+    noiseStereo(0.06, 0.75, 'highpass', 900, 0, 0);
+    toneStereo('sawtooth', 320, 65, 0.18, 0.45, 0, 0.02);
+    // Iconic 1980s camera flash capacitor whine
+    toneStereo('sine', 1200, 4200, 1.4, 0.12, 0.25, 0.25);
+  }
+
+  function monsterScream(pan) {
+    // Terrifying multi-layered dissonant shriek + abyssal sub-roar
+    toneStereo('sawtooth', 860, 175, 0.62, 0.55, pan, 0);
+    toneStereo('sawtooth', 915, 142, 0.65, 0.48, pan, 0.015);
+    toneStereo('square', 1340, 290, 0.48, 0.32, -pan * 0.5, 0.03);
+    toneStereo('sine', 120, 32, 0.58, 0.65, 0, 0);
+    noiseStereo(0.55, 0.52, 'bandpass', 1150, pan, 0.01);
+  }
+
+  function glassShatter() {
+    noiseStereo(0.50, 0.90, 'highpass', 1450, 0, 0);
+    noiseStereo(0.35, 0.70, 'bandpass', 2800, -0.5, 0.04);
+    noiseStereo(0.35, 0.70, 'bandpass', 3200, 0.5, 0.07);
+    toneStereo('sawtooth', 680, 75, 0.68, 0.78, 0, 0.02);
+    toneStereo('sawtooth', 725, 62, 0.72, 0.65, 0, 0.04);
+  }
+
+  function dawnChime() {
+    toneStereo('triangle', 523.25, 523.25, 0.35, 0.3, -0.3, 0);
+    toneStereo('triangle', 659.25, 659.25, 0.35, 0.3, 0.3, 0.18);
+    toneStereo('triangle', 783.99, 783.99, 0.6, 0.35, 0, 0.36);
+  }
+
+  function heartThump(f0, f1, dur, vol, delay) {
+    if (!ac || !master) return;
+    const t = ac.currentTime + (delay || 0);
+    const osc = ac.createOscillator();
+    const filter = ac.createBiquadFilter();
+    const gain = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(115, t);
+
+    gain.gain.setValueAtTime(0.0001, t);
+    if (typeof gain.gain.linearRampToValueAtTime === 'function') {
+      gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+    } else {
+      gain.gain.setValueAtTime(vol, t + 0.012);
+    }
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function heartbeat(near) {
+    if (!ac) return;
+    const n = Math.max(0, Math.min(1, near || 0.4));
+    const v = 0.14 + 0.24 * n; // Restrained background chest thump (never drowns out footsteps)
+    const dubDelay = 0.185 - n * 0.06; // Scales proportionally (0.185s -> 0.125s) so lub-dub never collides
+
+    // Realistic muffled chest-wall lub-dub (lowpass-filtered sub-sine + soft tissue thud)
+    heartThump(56, 33, 0.095, v, 0);
+    noiseStereo(0.055, v * 0.34, 'lowpass', 95, 0, 0);
+
+    heartThump(64, 38, 0.078, v * 0.72, dubDelay);
+    noiseStereo(0.045, v * 0.24, 'lowpass', 110, 0, dubDelay);
+  }
+
+  function rainAmbience(intensity) {
+    const mult = Math.max(0.5, Math.min(2.2, intensity || 1.0));
+    noiseStereo(0.46, 0.055 * mult, 'bandpass', 660, 0, 0);
+    // Subtle eerie wind howl through the pine needles
+    noiseStereo(0.48, 0.032 * mult, 'lowpass', 260, (Math.random() - 0.5) * 0.6, 0.02);
+  }
+
+  function branchSnapStereo(pan, near) {
+    const v = 0.24 + 0.42 * (near || 0.4);
+    noiseStereo(0.055, v, 'highpass', 1350, pan, 0);
+    toneStereo('triangle', 310, 88, 0.07, v * 0.78, pan, 0.01);
+    toneStereo('sawtooth', 165, 52, 0.11, v * 0.55, pan, 0.02);
+  }
+
+  function testFlashBlast() {
+    if (!ac) return;
+    // Capacitor strobe discharge pop + recharge whine (no mechanical shutter click)
+    noiseStereo(0.045, 0.65, 'highpass', 1200, 0, 0);
+    toneStereo('square', 620, 95, 0.14, 0.34, 0, 0);
+    toneStereo('sine', 1100, 3900, 1.15, 0.10, 0.2, 0.12);
+  }
+
+  function sanityAfflictedStinger() {
+    if (!ac) return;
+    // Darkest-Dungeon-style breakdown sting: dissonant minor-second sag + heartbeat thud
+    toneStereo('sine', 110, 28, 0.45, 0.72, 0, 0);
+    toneStereo('sawtooth', 311.13, 277.18, 0.55, 0.38, -0.45, 0.02);
+    toneStereo('sawtooth', 415.30, 392.00, 0.58, 0.34, 0.45, 0.03);
+    noiseStereo(0.35, 0.35, 'bandpass', 680, 0, 0.04);
+  }
+
+  function sanityFocusedChime() {
+    if (!ac) return;
+    // Resolve virtue chime: steady resonant fifth clearing static
+    toneStereo('triangle', 293.66, 293.66, 0.42, 0.34, -0.25, 0);
+    toneStereo('triangle', 440.00, 440.00, 0.52, 0.38, 0.25, 0.08);
+    toneStereo('sine', 587.33, 587.33, 0.65, 0.26, 0, 0.16);
+  }
+
+  function windowSlamStereo(pan) {
+    // Visceral point-blank impact against the car window glass + horror brass/violin stab!
+    toneStereo('sine', 150, 24, 0.42, 0.98, pan || 0, 0);
+    toneStereo('sawtooth', 920, 115, 0.32, 0.62, pan || 0, 0.005);
+    toneStereo('sawtooth', 985, 108, 0.34, 0.56, -(pan || 0) * 0.5, 0.015);
+    noiseStereo(0.32, 0.92, 'bandpass', 920, pan || 0, 0);
+    noiseStereo(0.22, 0.68, 'highpass', 2250, pan || 0, 0.03);
+  }
+
+  function alertEscalateStinger() {
+    if (!ac) return;
+    // Urgent survival-phase alarm horn + sub-pulse warning
+    toneStereo('sawtooth', 146.83, 138.59, 0.55, 0.36, 0, 0);
+    toneStereo('triangle', 293.66, 311.13, 0.42, 0.28, -0.35, 0.06);
+    toneStereo('triangle', 440.00, 415.30, 0.48, 0.28, 0.35, 0.14);
+    noiseStereo(0.28, 0.24, 'bandpass', 920, 0, 0.02);
+  }
+
+  function resolveClearedChime() {
+    if (!ac) return;
+    // Grounding breath of relief when resolve affliction/state stabilizes
+    toneStereo('triangle', 349.23, 349.23, 0.32, 0.26, -0.2, 0);
+    toneStereo('sine', 523.25, 523.25, 0.45, 0.28, 0.2, 0.07);
+  }
+
+  function playEvent(ev) {
+    if (!ev) return;
+    switch (ev.type) {
+      case 'SWITCH_CLICK': switchClick(); break;
+      case 'TEST_FLASH': testFlashBlast(); break;
+      case 'SANITY_AFFLICTED': sanityAfflictedStinger(); break;
+      case 'SANITY_FOCUSED': sanityFocusedChime(); break;
+      case 'RESOLVE_CLEARED': resolveClearedChime(); break;
+      case 'ALERT_ESCALATE': alertEscalateStinger(); break;
+      case 'FOOTSTEP': footstepStereo(ev.pan, ev.near); break;
+      case 'METAL_SCRATCH': metalScratchStereo(ev.pan, ev.near); break;
+      case 'SHUTTER_BLAST': shutterBlast(); break;
+      case 'MONSTER_SCREAM':
+        monsterScream(ev.pan !== undefined ? ev.pan : (ev.dir === 'LEFT' ? -0.8 : ev.dir === 'RIGHT' ? 0.8 : 0));
+        break;
+      case 'GLASS_SHATTER': glassShatter(); break;
+      case 'DAWN_CHIME': dawnChime(); break;
+      case 'HEARTBEAT': heartbeat(ev.near); break;
+      case 'RAIN_AMBIENCE': rainAmbience(ev.intensity); break;
+      case 'BRANCH_SNAP': branchSnapStereo(ev.pan, ev.near); break;
+      case 'WINDOW_SLAM': windowSlamStereo(ev.pan); break;
+      default: break;
+    }
+  }
+
+  function setVolume(vol) {
+    const num = Number(vol);
+    if (!Number.isFinite(num)) return masterVolume;
+    masterVolume = Math.max(0, Math.min(1, num));
+    if (ac && master && master.gain) {
+      setParam(master.gain, masterVolume, ac.currentTime, 0.02);
+    }
+    return masterVolume;
+  }
+
+  function getVolume() {
+    return masterVolume;
+  }
+
+  const API = {
+    init,
+    setVolume,
+    getVolume,
+    playEvent,
+    updateStareDread,
+    updateMusic,
+    switchClick,
+    footstepStereo,
+    metalScratchStereo,
+    shutterBlast,
+    testFlashBlast,
+    sanityAfflictedStinger,
+    sanityFocusedChime,
+    resolveClearedChime,
+    alertEscalateStinger,
+    monsterScream,
+    glassShatter,
+    dawnChime,
+    heartbeat,
+    rainAmbience,
+    branchSnapStereo,
+    windowSlamStereo,
+  };
+
+  root.Evidence16BitAudio = API;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = API;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+    (function () {
+      const C = window.Evidence16BitCore;
+      const R = window.Evidence16BitRender;
+      const A = window.Evidence16BitAudio;
+
+      const canvas = document.getElementById('screen');
+      const ctx = canvas.getContext('2d');
+      const params = Object.fromEntries(new URLSearchParams(location.search));
+      const state = C.createGame(C.makeConfig(params), Date.now());
+      if (params.autostart === '1') {
+        C.startNight(state, Number(params.night) || 1);
+        state.creatures[0].dir = 'FRONT';
+        state.creatures[0].dist = 0.42;
+      }
+
+      const keys = {};
+      let pendingShoot = false;
+      let pendingAction = false;
+      let pendingPause = false;
+      let mouseAimToggle = false;
+      let btnLeftHold = false;
+      let btnRightHold = false;
+
+      function clearHeldInputs() {
+        for (const k of Object.keys(keys)) {
+          keys[k] = false;
+        }
+        btnLeftHold = false;
+        btnRightHold = false;
+        mouseAimToggle = false;
+        pendingShoot = false;
+        pendingAction = false;
+        pendingPause = false;
+      }
+
+      window.addEventListener('pointerdown', () => A.init(), { passive: true });
+
+      window.addEventListener('keydown', (e) => {
+        A.init();
+        if (e.code === 'Space' || e.code === 'KeyK' || e.code === 'Enter') {
+          e.preventDefault();
+          if (e.repeat) return;
+          pendingShoot = true;
+          pendingAction = true;
+          return;
+        }
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          e.preventDefault();
+          if (e.repeat) return;
+          pendingPause = true;
+          return;
+        }
+        if (e.repeat) return;
+        keys[e.code] = true;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyJ') {
+          mouseAimToggle = false;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      window.addEventListener('blur', () => {
+        clearHeldInputs();
+        if (state.phase === 'PLAYING') {
+          state.paused = true;
+        }
+      });
+
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            clearHeldInputs();
+            if (state.phase === 'PLAYING') {
+              state.paused = true;
+            }
+          }
+        });
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        A.init();
+        if (e.button === 2) {
+          mouseAimToggle = !mouseAimToggle;
+        } else {
+          pendingAction = true;
+          if (state.phase === 'PLAYING' && !state.paused) {
+            pendingShoot = true;
+          }
+        }
+      });
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      function bindHold(el, setFlag) {
+        el.addEventListener('mousedown', () => { A.init(); setFlag(true); });
+        el.addEventListener('mouseup', () => setFlag(false));
+        el.addEventListener('mouseleave', () => setFlag(false));
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); A.init(); setFlag(true); });
+        el.addEventListener('touchend', () => setFlag(false));
+      }
+
+      const btnLeftEl = document.getElementById('btnLeft');
+      const btnRightEl = document.getElementById('btnRight');
+      const btnAimEl = document.getElementById('btnAim');
+      const btnShootEl = document.getElementById('btnShoot');
+      const btnPauseEl = document.getElementById('btnPause');
+      const volumeOverlayEl = document.getElementById('volumeOverlay');
+      const volumeSliderEl = document.getElementById('volumeSlider');
+      const volumeValueEl = document.getElementById('volumeValue');
+
+      if (volumeOverlayEl && volumeSliderEl) {
+        const stopCanvasStart = (e) => e.stopPropagation();
+        volumeOverlayEl.addEventListener('mousedown', stopCanvasStart);
+        volumeOverlayEl.addEventListener('click', stopCanvasStart);
+        volumeOverlayEl.addEventListener('touchstart', stopCanvasStart, { passive: true });
+        volumeSliderEl.addEventListener('input', () => {
+          A.init();
+          const pct = Number(volumeSliderEl.value);
+          A.setVolume(pct / 100);
+          if (volumeValueEl) volumeValueEl.textContent = Math.round(pct) + '%';
+        });
+        volumeSliderEl.addEventListener('change', () => volumeSliderEl.blur());
+        volumeSliderEl.addEventListener('pointerup', () => volumeSliderEl.blur());
+      }
+
+      bindHold(btnLeftEl, (v) => { btnLeftHold = v; });
+      bindHold(btnRightEl, (v) => { btnRightHold = v; });
+      btnAimEl.addEventListener('click', () => { A.init(); mouseAimToggle = !mouseAimToggle; });
+      btnShootEl.addEventListener('click', () => {
+        A.init();
+        pendingAction = true;
+        if (state.phase === 'PLAYING' && !state.paused) {
+          pendingShoot = true;
+        }
+      });
+      if (btnPauseEl) {
+        btnPauseEl.addEventListener('click', () => {
+          A.init();
+          if (state.phase === 'PLAYING') {
+            pendingPause = true;
+          }
+        });
+      }
+
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const leftActive = Boolean(keys.KeyA || keys.ArrowLeft || btnLeftHold);
+        const rightActive = Boolean(keys.KeyD || keys.ArrowRight || btnRightHold);
+        const aimActive = Boolean(keys.ShiftLeft || keys.ShiftRight || keys.KeyJ || mouseAimToggle);
+
+        btnLeftEl.classList.toggle('active', leftActive);
+        btnRightEl.classList.toggle('active', rightActive);
+        btnAimEl.classList.toggle('active', aimActive);
+        if (btnPauseEl) btnPauseEl.classList.toggle('active', Boolean(state.paused));
+        if (volumeOverlayEl) {
+          volumeOverlayEl.classList.toggle('visible', state.phase === 'TITLE' || Boolean(state.paused));
+        }
+
+        const input = {
+          left: leftActive,
+          right: rightActive,
+          aim: aimActive,
+          shoot: pendingShoot,
+          action: pendingAction,
+          pause: pendingPause,
+        };
+        pendingShoot = false;
+        pendingAction = false;
+        pendingPause = false;
+
+        C.step(state, input, dt);
+        for (const ev of state.events) {
+          A.playEvent(ev);
+        }
+        if (state.phase === 'PLAYING' && !state.paused) {
+          const sanityGap = state.cockpit.sanity !== undefined ? (1 - state.cockpit.sanity) : 0;
+          A.updateStareDread(state.cockpit.stareDread, sanityGap);
+        } else {
+          A.updateStareDread(0, 0);
+        }
+        A.updateMusic(state, dt);
+
+        R.draw(ctx, state);
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
+
